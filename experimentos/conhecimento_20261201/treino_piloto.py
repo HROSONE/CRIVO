@@ -224,7 +224,7 @@ def treinar(modelo, exemplos_, ctx_len, fim, dispositivo, dtype, epocas=3, lote=
 
 
 @torch.no_grad()
-def responder(modelo, fmt, tok, quem_e, casos, ctx_len, dispositivo, dtype, max_tokens=120, lote=32, penalidade=1.3):
+def responder(modelo, fmt, tok, quem_e, casos, ctx_len, dispositivo, dtype, max_tokens=160, lote=32, penalidade=1.15):
     """Texto cru do modelo para cada caso {pergunta, historico}: guloso, com freio de repetição."""
     modelo.eval()
     fim = tok.esp["<fim>"]
@@ -259,10 +259,10 @@ def responder(modelo, fmt, tok, quem_e, casos, ctx_len, dispositivo, dtype, max_
                 if g:
                     ja = torch.tensor(sorted(set(g)), device=dispositivo)
                     l[ja] = torch.where(l[ja] > 0, l[ja] / penalidade, l[ja] * penalidade)
-                    if len(g) >= 2:   # nenhum trecho de 3 tokens se repete
-                        for k in range(len(g) - 2):
-                            if g[k] == g[-2] and g[k + 1] == g[-1]:
-                                l[g[k + 2]] = -float("inf")
+                    if len(g) >= 3:   # nenhum trecho de 4 tokens se repete (3 quebrava o recuo do código)
+                        for k in range(len(g) - 3):
+                            if g[k] == g[-3] and g[k + 1] == g[-2] and g[k + 2] == g[-1]:
+                                l[g[k + 3]] = -float("inf")
                 t = int(l.argmax())
                 if t == fim:
                     continue

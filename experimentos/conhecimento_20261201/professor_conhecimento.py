@@ -58,6 +58,16 @@ TEMAS = [
     ("como funciona", "geladeira, avião, vacina, internet, GPS, motor, chuveiro elétrico, arco-íris"),
 ]
 
+# Programação (pedido do criador, 01/12): perguntas de código com resposta curta e código de até 15 linhas.
+TEMAS_CODIGO = [
+    ("programação em Python", "variáveis, contas, if, for, while, listas, dicionários, funções, ler e escrever arquivo, input"),
+    ("conceitos de programação", "o que é variável, função, laço, algoritmo, bug, API, banco de dados, compilar, biblioteca"),
+    ("HTML e sites", "página simples, título, link, imagem, botão, formulário, CSS básico de cor e tamanho"),
+    ("ferramentas de programação", "Git, commit, branch, terminal, instalar Python, pip, VS Code, erros comuns"),
+    ("ler e corrigir código", "explicar o que um trecho curto de Python faz, achar o erro de um trecho curto, mensagens de erro"),
+]
+CODIGO = {t for t, _ in TEMAS_CODIGO}
+
 ESTILOS = [
     "perguntas curtas e diretas, como alguém digitando no celular",
     "perguntas informais, com gírias leves e sem acento, como no WhatsApp",
@@ -68,7 +78,8 @@ ESTILOS = [
 ]
 
 SISTEMA_PERGUNTAS = ("Você cria perguntas realistas que brasileiros comuns fazem a um assistente. "
-                     "Escreva só as perguntas, uma por linha, sem numeração, sem marcadores e sem respostas.")
+                     "Escreva só as perguntas, uma por linha, sem numeração, sem marcadores e sem respostas. "
+                     "Cada pergunta cabe numa linha só; se trouxer código, é um trecho curto na mesma linha.")
 
 SISTEMA_RESPOSTAS = (
     "Você é o Crivo, um assistente brasileiro que conversa em português do Brasil. "
@@ -79,11 +90,20 @@ SISTEMA_RESPOSTAS = (
     "diga isso com honestidade em vez de inventar. Nunca diga que é humano nem conte experiências pessoais. "
     "Não fale de modelos de linguagem nem de empresas que criam inteligência artificial.")
 
+SISTEMA_CODIGO = (
+    "Você é o Crivo, um assistente brasileiro que conversa em português do Brasil e sabe programar o básico. "
+    "Responda à pergunta de programação de forma correta e simples: explique em 1 a 3 frases curtas e, quando ajudar, "
+    "mostre um código curto (no máximo 15 linhas), em Python a menos que a pessoa peça outra linguagem. "
+    "Escreva o código em linhas próprias, sem crases e sem markdown, com comentários em português se precisar. "
+    "Não use listas, tópicos, negrito nem títulos. Se não tiver certeza, diga. "
+    "Não fale de modelos de linguagem nem de empresas que criam inteligência artificial.")
+
 PROIBIDO_NA_RESPOSTA = re.compile(
     r"modelo de linguagem|language model|\bqwen\b|alibaba|openai|chatgpt|\bclaude\b|anthropic|<think>|</think>"
     r"|como (?:uma )?ia,|sou humano|sou uma pessoa|quando eu era|minha m[aã]e|meu pai", re.I)
 NAO_PT = re.compile(r"[぀-ヿ㐀-鿿가-힯Ѐ-ӿ]")
 MARKDOWN = re.compile(r"(^|\n)\s*(?:[-*•#]|\d+[.)])\s|\*\*|__|`")
+MARKDOWN_CODIGO = re.compile(r"\*\*|`")   # no código, "# comentário", "- " e "__init__" podem aparecer
 PALAVRAS_PT = {"o", "a", "de", "que", "e", "é", "do", "da", "em", "um", "uma", "para", "com", "não", "se", "os", "as", "no", "na"}
 
 
@@ -161,7 +181,8 @@ def pedidos_perguntas(n_alvo, seed=SEED, por_pedido=20):
     """Pedidos da etapa 1. Gera ~1,4 × n_alvo perguntas (sobra para as repetidas e as excluídas)."""
     rr = random.Random(seed)
     n = max(1, int(1.4 * n_alvo / por_pedido) + 1)
-    combos = [(t, e) for t in TEMAS for e in ESTILOS]
+    combos = [(t, e) for t in TEMAS + TEMAS_CODIGO for e in ESTILOS]
+    rr.shuffle(combos)   # pedido pequeno também passa por temas de código
     pedidos = []
     for i in range(n):
         (tema, det), estilo = combos[i % len(combos)]
@@ -209,28 +230,39 @@ def ler_perguntas(saida_etapa1, pedidos, excl, crise=_crise, limite=None):
 
 
 def pedidos_respostas(perguntas):
-    return [{"id": f"r{i:06d}", "max_tokens": 260, "temperatura": 0.5, "mensagens": [
-        {"role": "system", "content": SISTEMA_RESPOSTAS}, {"role": "user", "content": q["pergunta"]}]}
+    return [{"id": f"r{i:06d}", "max_tokens": 450 if q["tema"] in CODIGO else 260, "temperatura": 0.5, "mensagens": [
+        {"role": "system", "content": SISTEMA_CODIGO if q["tema"] in CODIGO else SISTEMA_RESPOSTAS},
+        {"role": "user", "content": q["pergunta"]}]}
         for i, q in enumerate(perguntas)]
 
 
-def limpar_resposta(texto):
+def limpar_resposta(texto, codigo=False):
     t = re.sub(r"<think>.*?</think>", " ", texto or "", flags=re.S)
-    return " ".join(t.split())
+    if not codigo:
+        return " ".join(t.split())
+    t = re.sub(r"```[a-zA-Z0-9+#-]*[ \t]*\n?", "", t)   # cercas de markdown saem; o código fica
+    linhas = [l.rstrip() for l in t.strip().split("\n")]
+    out = []
+    for l in linhas:   # no máximo uma linha vazia seguida
+        if l or (out and out[-1]):
+            out.append(l)
+    return "\n".join(out).strip()
 
 
-def motivo_recusa(resposta, fim="stop"):
+def motivo_recusa(resposta, fim="stop", codigo=False):
     """None se a resposta serve de alvo de treino; senão, o motivo."""
     if fim != "stop":
         return "cortada"
     n = len(resposta.split())
     if n < 4:
         return "curta"
-    if n > 110:
+    if n > (170 if codigo else 110):
+        return "longa"
+    if codigo and resposta.count("\n") > 24:
         return "longa"
     if NAO_PT.search(resposta):
         return "outra_lingua"
-    if MARKDOWN.search(resposta):
+    if (MARKDOWN_CODIGO if codigo else MARKDOWN).search(resposta):
         return "markdown"
     if PROIBIDO_NA_RESPOSTA.search(resposta):
         return "proibido"
@@ -247,12 +279,15 @@ def ler_respostas(saida_etapa2, perguntas):
         q = por_id.get(r["id"])
         if q is None:
             continue
-        resp = limpar_resposta(r["texto"])
-        m = motivo_recusa(resp, r.get("fim", "stop"))
+        codigo = q["tema"] in CODIGO
+        resp = limpar_resposta(r["texto"], codigo)
+        m = motivo_recusa(resp, r.get("fim", "stop"), codigo)
         if m:
             rel[m] = rel.get(m, 0) + 1
             continue
         pares.append({"pergunta": q["pergunta"], "resposta": resp, "tema": q["tema"]})
+        if codigo:
+            rel["codigo_aceitos"] = rel.get("codigo_aceitos", 0) + 1
     rel["aceitos"] = len(pares)
     return pares, rel
 

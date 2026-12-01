@@ -12,7 +12,7 @@ class Perguntas(unittest.TestCase):
         a, b = P.pedidos_perguntas(2000), P.pedidos_perguntas(2000)
         self.assertEqual(a, b)
         self.assertGreaterEqual(len(a) * 20, 2000 * 1.4)
-        self.assertEqual({p["tema"] for p in P.pedidos_perguntas(20 * len(P.TEMAS) * len(P.ESTILOS))}, {t for t, _ in P.TEMAS})
+        self.assertEqual({p["tema"] for p in P.pedidos_perguntas(20 * len(P.TEMAS + P.TEMAS_CODIGO) * len(P.ESTILOS))}, {t for t, _ in P.TEMAS + P.TEMAS_CODIGO})
 
     def test_le_linhas_tira_numeracao_repetidas_regua_e_crise(self):
         excl = P.Excluidas(["Quem descobriu o Brasil?"])
@@ -44,6 +44,22 @@ class Respostas(unittest.TestCase):
         self.assertEqual(P.motivo_recusa("天空是蓝色的 porque a luz do sol se espalha no ar."), "outra_lingua")
         self.assertEqual(P.motivo_recusa("The sky is blue because sunlight scatters in the air and blue scatters more."),
                          "nao_parece_portugues")
+
+    def test_codigo_guarda_linhas_e_tira_cercas(self):
+        bruto = ("<think>\n</think>\n\nUse uma função que recebe os dois números:\n\n```python\n"
+                 "def soma(a, b):\n    # devolve a soma\n    return a + b   \n\n\n\nprint(soma(2, 3))\n```\n")
+        limpo = P.limpar_resposta(bruto, codigo=True)
+        self.assertEqual(limpo, "Use uma função que recebe os dois números:\n\ndef soma(a, b):\n    # devolve a soma\n"
+                                "    return a + b\n\nprint(soma(2, 3))")
+        self.assertIsNone(P.motivo_recusa(limpo, codigo=True))
+        self.assertEqual(P.motivo_recusa("Use **isto**: print(1) para mostrar o número", codigo=True), "markdown")
+
+    def test_pergunta_de_codigo_usa_o_pedido_de_codigo(self):
+        ped = P.pedidos_respostas([{"pergunta": "como somo dois números em python?", "tema": "programação em Python"},
+                                   {"pergunta": "por que o céu é azul?", "tema": "ciência"}])
+        self.assertIs(ped[0]["mensagens"][0]["content"], P.SISTEMA_CODIGO)
+        self.assertIs(ped[1]["mensagens"][0]["content"], P.SISTEMA_RESPOSTAS)
+        self.assertGreater(ped[0]["max_tokens"], ped[1]["max_tokens"])
 
     def test_limpa_pensamento(self):
         self.assertEqual(P.limpar_resposta("<think>\nhmm\n</think>\n\nO Brasil tem 26 estados  e um distrito."),

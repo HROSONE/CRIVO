@@ -14,10 +14,12 @@ As rodadas v7c → v7f → v7g trocaram listas por listas e ganharam poucos pont
 ## O que muda
 
 1. O professor de licença aberta (Qwen3-32B-AWQ, Apache 2.0, via `rodar_modelo.py`) escreve cerca de 20 mil perguntas:
-   - sobre 28 temas, em 6 estilos de fala;
+   - sobre 28 temas do dia a dia e 5 de programação (Python básico, conceitos, HTML, Git, ler e corrigir código), em 6 estilos de fala;
+   - cerca de 15% das perguntas são de programação (pedido do criador em 01/12);
    - sem as perguntas das réguas, sem as falas de teste congeladas e sem as de crise.
 2. O mesmo professor responde a cada pergunta como o Crivo:
    - de 1 a 4 frases, sem markdown;
+   - nas de programação: 1 a 3 frases e código de até 15 linhas, sem crases;
    - honesto quando não sabe;
    - sem fingir ser pessoa.
 3. As respostas são filtradas: saem as cortadas, longas, em outra língua, em markdown ou que citam outro modelo.
@@ -40,12 +42,14 @@ Se os três passarem, o caderno escreve "VALE O TREINO COMPLETO" e o próximo pa
 
 Se não passarem, o piloto para aí.
 
-## Ponto de partida (medido em 01/12, CPU, texto cru da v7g)
+## Ponto de partida (medido em 01/12, CPU, texto cru da v7g, com o freio anterior)
 
 - **Frequentes (100): 40.** Por categoria: saudação 13/15, ciência 6/15, filosofia 5/15, lógica 3/15, software 5/20, negócios 5/10, identidade 3/10.
 - **Compreensão (55): 23.** Destaques: identidade 9/10, fato 4/16, conta 0/3, lógica 0/2.
 
-Para o piloto passar, a régua frequentes precisa chegar a **55** e a de compreensão não pode ficar abaixo de **21**.
+O freio de repetição mudou depois desta medida (trecho de 4 tokens e penalidade 1,15, para não quebrar o recuo do código).
+Os critérios valem contra a medida "antes" que o próprio caderno faz, com o mesmo freio. Por estes números,
+a régua frequentes precisaria chegar a cerca de 55, e a de compreensão não poderia ficar abaixo de cerca de 21.
 
 ## Limites
 
