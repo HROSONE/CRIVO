@@ -40,6 +40,13 @@ Se os três passarem, o caderno escreve "VALE O TREINO COMPLETO" e o próximo pa
 
 Se não passarem, o piloto para aí.
 
+## Ponto de partida (medido em 01/12, CPU, texto cru da v7g)
+
+- **Frequentes (100): 40.** Por categoria: saudação 13/15, ciência 6/15, filosofia 5/15, lógica 3/15, software 5/20, negócios 5/10, identidade 3/10.
+- **Compreensão (55): 23.** Destaques: identidade 9/10, fato 4/16, conta 0/3, lógica 0/2.
+
+Para o piloto passar, a régua frequentes precisa chegar a **55** e a de compreensão não pode ficar abaixo de **21**.
+
 ## Limites
 
 - **Texto cru não é o chat.** No chat entram crise.py, fichas e juiz. Passar aqui **não liga nada no chat**: promover
