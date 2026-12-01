@@ -1,0 +1,59 @@
+# Piloto de conhecimento do 300M (01/12/2026)
+
+## Por que
+
+O 300M v7g leu cerca de 3 bilhões de tokens de web na base. No treino de conversa, porém, só viu respostas
+das listas do projeto, e aprendeu a escolher uma frase pronta em vez de responder à pergunta.
+
+Exemplo medido em 01/12, no texto cru da v7g:
+- pergunta: "por que o céu é azul?"
+- resposta: "Não tenho uma resposta fechada. Pra mim, cuidar das pessoas e entender o mundo já é muito sentido…"
+
+As rodadas v7c → v7f → v7g trocaram listas por listas e ganharam poucos pontos (74 → 81 nas réguas locais).
+
+## O que muda
+
+1. O professor de licença aberta (Qwen3-32B-AWQ, Apache 2.0, via `rodar_modelo.py`) escreve cerca de 20 mil perguntas:
+   - sobre 28 temas, em 6 estilos de fala;
+   - sem as perguntas das réguas, sem as falas de teste congeladas e sem as de crise.
+2. O mesmo professor responde a cada pergunta como o Crivo:
+   - de 1 a 4 frases, sem markdown;
+   - honesto quando não sabe;
+   - sem fingir ser pessoa.
+3. As respostas são filtradas: saem as cortadas, longas, em outra língua, em markdown ou que citam outro modelo.
+4. O 300M v7g do app treina com esses pares mais conversa da v7f (replay, metade do número de pares), para não
+   esquecer quem é. A perda conta só nas falas do assistente: 3 épocas, lr 5e-5 → 5e-6.
+
+## Critérios (fixados antes de rodar)
+
+Comparação no texto cru do modelo, a v7g contra o piloto, com as mesmas regras de `rodar.py`:
+
+| Critério | Exigência |
+|---|---|
+| Régua frequentes (100) | piloto ≥ v7g + 15 |
+| Régua compreensão (55) | piloto ≥ v7g − 2 (não pode piorar o que já faz) |
+| Perda nas 300 perguntas do professor fora do treino | piloto < v7g |
+
+Se os três passarem, o caderno escreve "VALE O TREINO COMPLETO" e o próximo passo é a receita grande:
+- de 200 a 300 mil pares;
+- o juiz do `ambiente.py` ajustado para deixar passar resposta geral.
+
+Se não passarem, o piloto para aí.
+
+## Limites
+
+- **Texto cru não é o chat.** No chat entram crise.py, fichas e juiz. Passar aqui **não liga nada no chat**: promover
+  continua exigindo a régua própria completa (`comparar_v6.py`), como manda o AGENTS.md.
+- **As réguas medem palavras-chave.** Uma resposta pode conter a palavra e estar errada. Por isso o caderno imprime
+  respostas lado a lado para o criador ler.
+- **O professor erra fatos às vezes, e o Crivo aprende os erros junto.** O resumo registra quanto do treino veio dele
+  (`fracao_professor`).
+
+## Onde ficam as coisas
+
+- Falas do professor: no Drive, em `CRIVO/dados-professor-conhecimento/`, com `manifesto_professor.json` (modelo,
+  revisão, data, licença). Nunca no repositório.
+- Resultado: no Drive, em `CRIVO/transformer-crivo-300m-piloto-conhecimento/`, com `resumo_piloto.json` e os pesos
+  int8 (`pesos_numpy.npz`).
+- Código: `professor_conhecimento.py` (sem torch, com testes em `testes_conhecimento.py`) e `treino_piloto.py`.
+- Caderno: `notebooks/piloto_conhecimento_300m_colab.ipynb`.
