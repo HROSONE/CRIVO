@@ -173,3 +173,39 @@ Ver os fatos escritos de vários jeitos cortou os erros de 20% para 1%, com o me
 Limites: fatos fictícios e frases de molde; uma semente; 46M, não o 300M; 480 fatos, longe da capacidade do modelo. Não mede explicações ("por que", "como"), só fatos de perguntar "quem", "onde", "qual".
 
 Consequência: o caminho próprio mais barato para o Crivo saber fatos não é ler 100 bilhões de palavras da internet, e sim ver os fatos que importam escritos de muitos jeitos. Uma fonte própria para isso é o Wikidata (CC0, sem modelo de terceiros): fatos estruturados viram frases variadas por moldes, como neste teste.
+
+## Piloto de fatos variados no 300M (preparado em 09/12/2026, antes de rodar)
+
+Caderno: `notebooks/piloto_fatos_300m_colab.ipynb`. Código: `buscar_wikidata.py`, `fatos_frases.py`, `treino_fatos.py`.
+
+**Dados.** Fatos do Wikidata (CC0 1.0), editados por pessoas, lidos da cópia em parquet `permutans/wikidata-*` do Hugging Face. Ficam em `dados_wikidata/`. As frases saem de moldes escritos no projeto (`fatos_frases.py`): nenhum modelo de terceiros escreve as biografias. Cada fato aparece em 6 biografias, com frases e ordens diferentes.
+
+**Grupos fixos** (pelo hash do qid, em `treino_fatos.dividir`):
+
+- **teste:** 1.500 entidades. No treino, só aparecem em biografias. As perguntas sobre elas medem o resultado.
+- **com perguntas:** cerca de 40% das outras. No treino, biografias e até 2 perguntas e respostas de cada uma no molde principal (30 mil no total).
+- **só biografia:** as demais.
+
+O molde alternativo de pergunta (por exemplo "Qual é a cidade natal de X?" em vez de "Onde X nasceu?") nunca entra no treino. Ele só aparece no teste.
+
+**Treino.** Parte da v7g (o 300M do app). Junta:
+
+- as biografias;
+- as perguntas de fatos do grupo "com perguntas";
+- os pares do professor do piloto anterior (Qwen3-14B-AWQ, Apache 2.0, no Drive);
+- conversas da v7f.
+
+São 2 épocas, com lr de 1,5e-4 a 1,5e-5. A fração do professor é registrada em exemplos e em tokens.
+
+**Critérios, fixados antes de rodar.** Todos precisam passar:
+
+1. Fatos das entidades de teste, com a pergunta no molde do treino: ganho de pelo menos **25 pontos** sobre a v7g.
+2. Os mesmos fatos com a pergunta escrita de outro jeito: ganho de pelo menos **15 pontos**.
+3. Régua das 100 perguntas: pelo menos **48** (o piloto anterior fez 50).
+4. Régua das 55: pelo menos **32** (o piloto anterior fez 34).
+
+**Limites conhecidos antes de rodar:**
+
+- Mede fatos de "quem", "onde", "quando" e "qual", e não explicações.
+- A conferência é por palavra: a resposta certa precisa aparecer no texto.
+- As entidades de teste também podem ser conhecidas pela v7g. Por isso o critério é o ganho, e não o acerto absoluto.

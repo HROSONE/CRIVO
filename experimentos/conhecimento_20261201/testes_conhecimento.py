@@ -78,3 +78,51 @@ class Respostas(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------- piloto de fatos ----------
+def _curie():
+    return {"qid": "Q7186", "classe": "pessoa", "nome": "Marie Curie", "descricao": "física e química",
+            "fatos": {"P21": [{"v": "f"}], "P106": [{"v": "físico", "f": "física"}], "P27": [{"v": "Polônia"}],
+                      "P19": [{"v": "Varsóvia"}], "P569": [{"v": "1867"}], "P570": [{"v": "1934"}]}}
+
+
+def test_biografias_variam_e_guardam_os_fatos():
+    import fatos_frases as F
+    textos, fatos = F.biografias(_curie())
+    assert len(textos) == F.VARIANTES and len(set(textos)) == F.VARIANTES
+    for t in textos:
+        for certo in ("Varsóvia", "1867", "1934", "Polônia", "física"):
+            assert certo in t, (certo, t)
+    assert "físico" not in " ".join(textos)   # forma feminina
+
+
+def test_artigos_dos_paises():
+    import fatos_frases as F
+    assert F.de("Brasil", True) == "do Brasil" and F.de("França", True) == "da França"
+    assert F.de("Portugal", True) == "de Portugal" and F.em("Estados Unidos", True) == "nos Estados Unidos"
+    assert F.em("São Paulo") == "em São Paulo" and F.de("Bahia") == "da Bahia" and F.em("Rio de Janeiro") == "no Rio de Janeiro"
+
+
+def test_pergunta_alternativa_nao_entra_no_treino():
+    import fatos_frases as F, treino_fatos as TF
+    qa = TF.pares_qa([_curie()])
+    alts = [alt for *_, alt in F.perguntas(F.fatos_de(_curie())) if alt]
+    assert alts and not {p["pergunta"] for p in qa} & set(alts)
+
+
+def test_conferencia_de_ano_nao_aceita_numero_maior():
+    import fatos_frases as F
+    assert F.acertou("Ela nasceu em 1867.", ["1867"])
+    assert not F.acertou("Ela nasceu em 18671.", ["1867"]) and not F.acertou("Nasceu em 1868.", ["1867"])
+    assert F.acertou("Fica em Varsóvia.", ["Varsóvia"])
+
+
+def test_grupos_fixos_e_separados():
+    import treino_fatos as TF
+    ents = [{"qid": f"Q{i}"} for i in range(4000)]
+    t1, q1, b1 = TF.dividir(ents)
+    t2, q2, b2 = TF.dividir(list(reversed(ents)))
+    assert [e["qid"] for e in t1] == [e["qid"] for e in t2] and len(t1) == TF.N_TESTE
+    ids = lambda xs: {e["qid"] for e in xs}
+    assert not (ids(t1) & ids(q1)) and not (ids(t1) & ids(b1)) and len(ids(t1) | ids(q1) | ids(b1)) == 4000
