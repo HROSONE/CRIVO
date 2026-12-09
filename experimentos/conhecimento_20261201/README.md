@@ -13,7 +13,7 @@ As rodadas v7c → v7f → v7g trocaram listas por listas e ganharam poucos pont
 
 ## O que muda
 
-1. O professor de licença aberta (Qwen3-32B-AWQ, Apache 2.0, via `rodar_modelo.py`) escreve cerca de 20 mil perguntas:
+1. O professor de licença aberta (Qwen3-32B-AWQ em A100/H100, Qwen3-14B-AWQ em L4; Apache 2.0; via `rodar_modelo.py`) escreve cerca de 20 mil perguntas:
    - sobre 28 temas do dia a dia e 5 de programação (Python básico, conceitos, HTML, Git, ler e corrigir código), em 6 estilos de fala;
    - cerca de 15% das perguntas são de programação (pedido do criador em 01/12);
    - sem as perguntas das réguas, sem as falas de teste congeladas e sem as de crise.
