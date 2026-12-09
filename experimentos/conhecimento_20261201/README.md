@@ -121,3 +121,30 @@ Algumas respostas erradas passam nas regras de palavra-chave (por exemplo, inér
 3. **Base aberta** (decisão do criador, AGENTS.md): um modelo pré-treinado maior traria o conhecimento que falta.
 
 Nada deste piloto foi ligado no chat.
+
+## Teto do caminho 1: responder com o fato no contexto (09/12, CPU, sem treino)
+
+**Pergunta:** se o modelo copiasse perfeitamente o trecho encontrado pela busca, quantas perguntas das réguas
+passariam?
+
+**Como foi medido:**
+- Busca BM25 sobre trechos da Wikipédia pt 20231101, a mesma fonte da enciclopédia atual.
+- Entram as ~180 palavras que cabem nos 256 tokens de contexto do modelo.
+- A régua aplicada é a de palavras-chave. Ela é generosa: conta acerto por coincidência de palavra.
+
+| Enciclopédia | No celular (texto + índice) | Teto, 100 perguntas | Teto, 55 perguntas |
+|---|---|---|---|
+| Atual: 300 mil verbetes, 1ª frase | 26 MB | 50 | 20 |
+| 300 mil, 1º parágrafo | ~98 MB | 40 | 12 |
+| 100 mil, 2 parágrafos | ~69 MB | 45 | 17 |
+| Todos (1,05 milhão), 1º parágrafo | ~239 MB | 48 | 17 |
+| 100 mil, até 8 parágrafos | ~269 MB | 53 | 19 |
+| 300 mil, até 4 parágrafos | ~373 MB | 53 | 13 |
+| (piloto de conhecimento, sem busca) | 0 | 50 obtidos | 34 obtidos |
+
+**Conclusão:** nenhuma variante chega ao critério da régua de 100 (56), nem copiando perfeitamente. A busca traz
+verbetes vizinhos do assunto, e as réguas perguntam "por que" e "como", que a Wikipédia não responde nos
+primeiros parágrafos. O caminho 1 pode reduzir a invenção, mas não deixa o Crivo mais inteligente nessas réguas.
+**Não recomendo gastar Colab nele.**
+
+Script: `teto_wiki.py`, mantido na pasta temporária da sessão (não versionado). Dados: Wikipédia CC BY-SA, não versionados.
