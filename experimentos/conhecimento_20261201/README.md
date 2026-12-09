@@ -68,3 +68,56 @@ a régua frequentes precisaria chegar a cerca de 55, e a de compreensão não po
   int8 (`pesos_numpy.npz`).
 - Código: `professor_conhecimento.py` (sem torch, com testes em `testes_conhecimento.py`) e `treino_piloto.py`.
 - Caderno: `notebooks/piloto_conhecimento_300m_colab.ipynb`.
+
+## Resultado (09/12/2026, L4, professor Qwen3-14B-AWQ)
+
+**Veredito: NÃO VALE o treino completo pelos critérios fixados.** A régua frequentes ganhou +9, e o mínimo era +15.
+
+| Medida | v7g | Piloto | Critério |
+|---|---|---|---|
+| Frequentes (100) | 41 | 50 | +15 → **falhou** |
+| Compreensão (55) | 24 | 34 | ≥ 22 → passou |
+| Perda nas 300 perguntas novas | 2,532 | 1,459 | cair → passou |
+
+Por categoria:
+- **Frequentes:**
+  - Subiram: ciência 5 → 10, filosofia 5 → 8, lógica 4 → 7.
+  - Ficaram iguais: software 6 → 6, negócios 5 → 5.
+  - Caíram: identidade 3 → 2, saudação 13 → 12.
+- **Compreensão:**
+  - Subiram: fato 4 → 8, identidade 9 → 10, conversa 2 → 3, memória 0 → 1.
+  - Continuaram em zero: conta 0/3, lógica 0/2.
+
+Dados e treino:
+- 20.000 perguntas aceitas e 18.387 respostas aproveitadas, das quais 1.515 de código.
+- 1.429 respostas saíram por markdown, a maioria de código com crases.
+- 330 passos em 12 minutos.
+- O professor respondeu por 66,7% dos exemplos de treino.
+- Tudo está no Drive, em `CRIVO/transformer-crivo-300m-piloto-conhecimento/`.
+
+### O que as respostas mostram
+
+**O piloto mudou a forma das respostas, mas não o conhecimento.**
+
+O que melhorou:
+- Ele parou de responder com frase pronta e passou a responder sobre o que foi perguntado, em frases fluentes.
+- Exemplo: "Por que o céu é azul…?" → "a luz do Sol se espalha na atmosfera; as partículas do ar dispersam mais a luz azul".
+
+O que continua errado:
+- **Fatos inventados com confiança:**
+  - "Marie Curie foi uma matemática inglesa"
+  - "a Lua influencia as marés porque a gravidade do Sol puxa a água"
+- **Contas erradas:** "17 vezes 23 é 24", "15% de 200 é 15".
+- **Código com estrutura certa e conteúdo quebrado.**
+
+Algumas respostas erradas passam nas regras de palavra-chave (por exemplo, inércia), então os números acima superestimam o acerto.
+
+**Leitura:** 300M de parâmetros e cerca de 3 bilhões de tokens de leitura não guardam conhecimento suficiente para responder de memória. O treino ensinou o formato de uma resposta; o modelo preenche o conteúdo com palavras prováveis. Isso é invenção, e o juiz do `ambiente.py` existe para impedi-la no chat.
+
+### Caminhos medidos a partir daqui
+
+1. **Responder com o fato no contexto.** Treinar o 300M a escrever a resposta a partir dos `fatos` que a enciclopédia e as fichas já entregam ao chat, e a dizer "não sei" quando o contexto não traz fatos. Isso usa o ponto forte medido (forma e fluência) e não exige memória.
+2. **Mais dados no mesmo formato.** Aumentar 10 vezes deve subir um pouco a régua, mas não resolve a invenção, que é falta de capacidade.
+3. **Base aberta** (decisão do criador, AGENTS.md): um modelo pré-treinado maior traria o conhecimento que falta.
+
+Nada deste piloto foi ligado no chat.
