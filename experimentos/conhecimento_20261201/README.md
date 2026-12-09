@@ -148,3 +148,28 @@ primeiros parágrafos. O caminho 1 pode reduzir a invenção, mas não deixa o C
 **Não recomendo gastar Colab nele.**
 
 Script: `teto_wiki.py`, mantido na pasta temporária da sessão (não versionado). Dados: Wikipédia CC BY-SA, não versionados.
+
+## Descoberta: o mesmo fato escrito de vários jeitos (09/12/2026)
+
+Pergunta: por que o piloto inventa fatos? Duas pistas apontam que o problema não é só o tamanho do modelo:
+
+1. Os ganhos do piloto não ficaram concentrados nas perguntas parecidas com as do treino. Com a semelhança de palavras com a pergunta de treino mais próxima: perguntas perto (28) foram de 36% para 57%, médias (53) de 47% para 53%, longe (74) de 41% para 54%. O piloto ensinou o jeito de responder, e não fatos.
+2. Allen-Zhu & Li (Physics of Language Models 3.1, 2023) mostraram que um modelo guarda um fato de um jeito que dá para perguntar depois só quando viu esse fato escrito de vários jeitos.
+
+Teste (`fatos_variados.py`, em CPU, 46M v7c, ~11 min por condição):
+
+- 120 pessoas fictícias, com 4 fatos cada (cidade, profissão, instrumento, fruta).
+- Metade aparece também em perguntas e respostas. A outra metade aparece só em biografias, e o teste é perguntar sobre ela.
+- **UMA:** a mesma biografia 6 vezes. **VÁRIAS:** 6 biografias com os mesmos fatos em frases e ordens diferentes. Mesmas 8 épocas e quase os mesmos tokens.
+- A biografia de UMA usa exatamente as frases das respostas, o que favorece UMA.
+
+| Condição | Pessoas com perguntas no treino | Pessoas só com biografia | Acaso |
+|---|---|---|---|
+| UMA | 100% | **80%** | 10% |
+| VÁRIAS | 100% | **99%** | 10% |
+
+Ver os fatos escritos de vários jeitos cortou os erros de 20% para 1%, com o mesmo custo de treino.
+
+Limites: fatos fictícios e frases de molde; uma semente; 46M, não o 300M; 480 fatos, longe da capacidade do modelo. Não mede explicações ("por que", "como"), só fatos de perguntar "quem", "onde", "qual".
+
+Consequência: o caminho próprio mais barato para o Crivo saber fatos não é ler 100 bilhões de palavras da internet, e sim ver os fatos que importam escritos de muitos jeitos. Uma fonte própria para isso é o Wikidata (CC0, sem modelo de terceiros): fatos estruturados viram frases variadas por moldes, como neste teste.
