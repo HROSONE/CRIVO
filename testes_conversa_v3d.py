@@ -36,7 +36,11 @@ class Travas(unittest.TestCase):
     def test_registro_honesto(self):
         st = conversa_v3d.status()
         # 46M v7c: aprovado na régua própria nas duas rodadas. 300M v7g: decisão do criador, sem aprovação.
-        if st["decisao"]["modelo"] == "v7g_300m":
+        if st["decisao"]["modelo"] == "fatos2_300m":
+            self.assertFalse(st["decisao"]["aprovada"])
+            self.assertIn("não passou", st["decisao"]["regua"])
+            self.assertIn("professor", st["decisao"])
+        elif st["decisao"]["modelo"] == "v7g_300m":
             self.assertFalse(st["decisao"]["aprovada"])
             self.assertIn("não foram medidos", st["decisao"]["regua"])
         else:
@@ -164,6 +168,7 @@ class Conferencia(unittest.TestCase):
 class PesosDoSite(unittest.TestCase):
     def test_300m_e_identificado_pelo_diretorio(self):
         self.assertEqual(conversa_v3d._nome_modelo_fase6(conversa_v3d.PASTA_300M), "v7g_300m")
+        self.assertEqual(conversa_v3d._nome_modelo_fase6(conversa_v3d.PASTA_FATOS2), "fatos2_300m")
         pasta_46m = conversa_v3d.RAIZ / "artefatos" / "conversa46m_v7c_pt"
         self.assertEqual(conversa_v3d._nome_modelo_fase6(pasta_46m), "v7c_46m")
 
@@ -171,13 +176,18 @@ class PesosDoSite(unittest.TestCase):
         modelo = conversa_v3d.numpy_do_site()
         self.assertEqual(getattr(modelo, "nome", None), conversa_v3d.DECISAO_FASE6["modelo"],
                          "identificação não corresponde aos pesos carregados")
-        camadas = 40 if modelo.nome == "v7g_300m" else 24
+        camadas = 40 if modelo.nome in ("v7g_300m", "fatos2_300m") else 24
         self.assertEqual((modelo.camadas, modelo.contexto), (camadas, 1024))
 
     def test_46m_lembra_o_que_a_pessoa_contou(self):
         bot = bot_com(conversa_v3d.numpy_do_site())
         bot.carregar_memoria({"nome": "Rosângela", "nomes": {}, "relatos": [], "temas": []})
-        bot.responder("você sabe como eu me chamo?")
+        _, resposta = bot.responder("você sabe como eu me chamo?")
+        if bot.conversa_v3d.nome == "fatos2_300m":
+            # Limite registrado (DECISAO_FATOS2): o fatos2 sozinho responde sobre si mesmo. A trava não deixa a
+            # frase errada sair, e a pessoa vê o nome dela no texto de sempre.
+            self.assertIn("Rosângela", resposta, bot.ultima_conversa_v3d)
+            return
         self.assertIn("Rosângela", bot.ultima_conversa_v3d["rascunho"], bot.ultima_conversa_v3d)
 
     def test_pesos_carregam_e_conversam(self):

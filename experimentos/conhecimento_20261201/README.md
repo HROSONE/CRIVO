@@ -285,3 +285,35 @@ O que os números mostram:
 - **Não aprendeu a separar o que sabe do que não sabe.** Diz "não sei" em 12,7% dos nomes inventados, e nos outros inventa ("Alberto Sachs nasceu em Karlsruhe"). Também continua inventando sobre o OSONE ("criado por Sun Tzu"). Ganhou um acerto de identidade ("Quem é Henryzinho?" → "Não conheço"), mas perdeu outros: "Quem sou eu?" virou resposta sobre ele mesmo.
 
 Leitura: com fatos vistos muitas vezes, o 300M guarda e responde fatos. Os exemplos de "não sei" não o ensinaram a reconhecer o que não está na memória. Esse controle precisa vir de fora do modelo, por exemplo conferindo se o nome está na lista de entidades que ele aprendeu antes de deixá-lo responder.
+
+### No app com trava (10/12/2026): decisão do criador, sem aprovação
+
+O criador decidiu: "pode colocar ele no app e montar trava. depois resolvemos pq esta demorando". Os pesos da tentativa 2 entram no APK **sem aprovação**: não passaram na regra fixada antes do treino. A ficha honesta está em `conversa_v3d.DECISAO_FATOS2` (`aprovada: False`). Ela traz quanto do treino veio do professor: 7,5% dos tokens.
+
+**A trava** (`trava_fatos.py`, testes em `testes_trava_fatos.py`) fica fora do modelo e não usa nenhum modelo de terceiros:
+
+- A lista é `artefatos/trava_fatos_pt/entidades_aprendidas.json.gz`: as 24 mil entidades do treino, com os valores do Wikidata (CC0).
+- **Pergunta sobre uma entidade da lista** ("Em que ano Pelé nasceu?"): o modelo responde como no treino. A resposta só passa se trouxer o valor certo da lista (o fato perguntado, quando dá para saber qual é) e nenhum número ou nome fora da lista ou da fala.
+- **Pergunta sobre um nome fora da lista** ("Quando Alberto Sachs nasceu?"): fica o caminho de sempre, em que a frase só passa se disser que não sabe.
+- **Palavra comum que também é nome** ("como", "natal", "porto") só conta como entidade escrita com maiúscula fora do começo da frase.
+- **Com este modelo,** a frase que erra fato, nome ou número não substitui o texto conferido, nem marcada como "não conferida". A trava precisou disso por três erros que apareceram na régua e nos testes:
+  - "17 vezes 23 é 39", no lugar do 391 calculado;
+  - "o maior oceano é a Baía de Chesapeake";
+  - "Sou o CRIVO…", quando a pessoa perguntou o próprio nome.
+
+**Chat completo, em CPU, nas réguas de compreensão (55) e frequentes (100), no código de 10/12:**
+
+| | Régua das 55 | Régua das 100 | Total |
+|---|---|---|---|
+| v7g (no mesmo código) | 38 | 45 | 83 |
+| fatos2 com a primeira versão da trava | 38 | 51 | 89 |
+
+| **fatos2 com a trava final** | **38** | **52** | **90** |
+
+Com a primeira versão da trava, "fato" caiu de 11 para 9 na régua das 55. As duas quedas, a conta errada e o oceano, levaram às correções acima. Com a trava final, "fato" voltou a 11 e "conta" a 3 de 3. O ganho sobre a v7g (+7) está todo na régua das 100: ciência foi de 4 para 8 e filosofia de 5 para 9. Respostas por caso: `resultados_piloto_fatos/chat_*.json`.
+
+**Limites:**
+
+- Parte das respostas que passam nas réguas por palavra tem conteúdo errado. Por exemplo: "o gargalo no sistema pode ser causado por falta de água" e "átomos são partículas que precisam de uma célula".
+- A trava cobre só perguntas de fato sobre as 24 mil entidades. Fora delas, o modelo continua podendo inventar em conversa aberta, como antes.
+- Os pesos ficam no Drive do criador, num link compartilhado. O workflow do APK baixa de lá e confere o SHA-256 (`6c19a86f…`). Esta sessão não tem permissão para criar a release no GitHub.
