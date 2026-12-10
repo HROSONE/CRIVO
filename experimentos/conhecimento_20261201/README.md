@@ -209,3 +209,29 @@ São 2 épocas, com lr de 1,5e-4 a 1,5e-5. A fração do professor é registrada
 - Mede fatos de "quem", "onde", "quando" e "qual", e não explicações.
 - A conferência é por palavra: a resposta certa precisa aparecer no texto.
 - As entidades de teste também podem ser conhecidas pela v7g. Por isso o critério é o ganho, e não o acerto absoluto.
+
+### Resultado do piloto de fatos (10/12/2026, L4, 59 min de treino): NÃO VALE
+
+Resumo completo em `resultados_piloto_fatos/resumo_piloto_fatos.json`. Os pesos ficam só no Drive (`piloto_fatos_20261210_021903`). O professor é 4,7% dos exemplos e 9,8% dos tokens.
+
+| Critério | v7g | Piloto | Precisava | |
+|---|---|---|---|---|
+| Fatos novos, pergunta do treino | 2,7% | 29,2% | +25 | passou |
+| Fatos novos, pergunta diferente | 2,9% | 14,4% | +15 | **não passou** (+11,5) |
+| Régua das 100 | 41 | 47 | 48 ou mais | **não passou** |
+| Régua das 55 | 24 | 34 | 32 ou mais | passou |
+
+O que os números mostram:
+
+- **Ele guardou parte dos fatos, além do chute.** Exemplos, comparando acertos com chutar sempre a resposta mais comum:
+  - país: 147 de 218, contra 55 de "Estados Unidos";
+  - estado (municípios): 22 de 32, contra 5;
+  - local de nascimento: 36 de 176, contra 7;
+  - local de morte: 32 de 102, contra 12.
+
+  Parte do acerto de país pode vir do jeito do nome, e não da memória.
+- **Anos ele quase não guardou:** 2 de 180 em nascimento e 2 de 116 em morte. Ele responde um ano plausível, mas errado.
+- **Com a pergunta escrita de outro jeito, o acerto cai pela metade.** Por exemplo, país passa de 147/218 para 24/181. O fato ficou mais preso à frase do treino do que no teste pequeno com o 46M.
+- **Ficou mais confiante para inventar** sobre o que não conhece. Antes, sobre o OSONE: "Isso eu não sei…". Depois: "OSONE foi criado por Sei Shōnagon". Identidade na régua das 100 caiu de 3/10 para 1/10, e saudação de 13/15 para 10/15.
+
+Leitura: cada fato foi visto 12 vezes (6 jeitos × 2 épocas). No teste com o 46M, cada fato foi visto 48 vezes. Mais repetições devem subir o número, mas não corrigem sozinhas a invenção com confiança nem os anos. Limites: uma rodada, conferência por palavra e texto cru do modelo.

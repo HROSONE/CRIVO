@@ -1,0 +1,199 @@
+{
+ "protocolo": "piloto_fatos_20261209",
+ "commit": "cbc4a56cf9d8f46d5cff64567bad65dcafc7e8d4",
+ "gpu": "NVIDIA L4",
+ "partida": "v7g_300m (release pesos-300m-v7g)",
+ "veredito": {
+  "criterios": {
+   "fatos_novos_ganha_25_pontos": true,
+   "fatos_novos_pergunta_diferente_ganha_15_pontos": false,
+   "frequentes_pelo_menos_48": false,
+   "compreensao_pelo_menos_32": true
+  },
+  "vale": false,
+  "fatos": [
+   2.7,
+   29.2
+  ],
+  "fatos_alt": [
+   2.9,
+   14.4
+  ],
+  "frequentes": 47,
+  "compreensao": 34
+ },
+ "treino": {
+  "passos": 1615,
+  "passos_previstos": 1615,
+  "perda_final": 0.5885380588016773,
+  "minutos": 59.1
+ },
+ "fracao_professor": {
+  "exemplos": 0.047,
+  "tokens": 0.098
+ },
+ "professor": {
+  "papel": "professor",
+  "modelo": "Qwen/Qwen3-14B-AWQ",
+  "revisao": "31c69efc29464b6bb0aee1398b5a7b50a99340c3",
+  "licenca": "apache-2.0",
+  "data": "2026-12-09",
+  "vllm": "0.35.0"
+ },
+ "wikidata": {
+  "origem": "Wikidata (CC0 1.0), cópia em parquet permutans/wikidata-* no Hugging Face",
+  "data": "2026-12-09",
+  "entidades": 54350,
+  "teste": 1500,
+  "com_perguntas": 21042,
+  "biografias": 326100,
+  "tokens_biografias": 19627345
+ },
+ "pesos_sha256": "d8d01410ec649c3745f70352f0ccc7200f5075da41d74e813dbc99f937fe530b",
+ "npz_sha256": "b6c8d704474d73e0d05aaa07155e7d85e9f155af58ead9cd647baad97f83a414",
+ "fatos": {
+  "antes": {
+   "pergunta": {
+    "acerto": 2.7,
+    "n": 1200,
+    "por_classe": {
+     "album": "0/24",
+     "banda": "1/17",
+     "cidade": "3/9",
+     "clube": "1/28",
+     "elemento": "0/3",
+     "empresa": "1/37",
+     "estado_br": "1/1",
+     "filme": "0/32",
+     "idioma": "0/1",
+     "livro": "0/13",
+     "montanha": "0/1",
+     "municipio_br": "4/32",
+     "pais": "3/13",
+     "pessoa": "18/955",
+     "pintura": "0/19",
+     "rio": "0/15"
+    }
+   },
+   "alt": {
+    "acerto": 2.9,
+    "n": 1035,
+    "por_classe": {
+     "album": "0/7",
+     "cidade": "2/9",
+     "empresa": "0/5",
+     "estado_br": "1/1",
+     "filme": "0/32",
+     "livro": "0/5",
+     "municipio_br": "0/32",
+     "pais": "1/6",
+     "pessoa": "26/934",
+     "pintura": "0/4"
+    }
+   }
+  },
+  "depois": {
+   "pergunta": {
+    "acerto": 29.2,
+    "n": 1200,
+    "por_classe": {
+     "album": "2/24",
+     "banda": "6/17",
+     "cidade": "6/9",
+     "clube": "11/28",
+     "elemento": "0/3",
+     "empresa": "16/37",
+     "estado_br": "1/1",
+     "filme": "3/32",
+     "idioma": "0/1",
+     "livro": "1/13",
+     "montanha": "0/1",
+     "municipio_br": "22/32",
+     "pais": "8/13",
+     "pessoa": "266/955",
+     "pintura": "0/19",
+     "rio": "9/15"
+    }
+   },
+   "alt": {
+    "acerto": 14.4,
+    "n": 1035,
+    "por_classe": {
+     "album": "1/7",
+     "cidade": "8/9",
+     "empresa": "2/5",
+     "estado_br": "1/1",
+     "filme": "3/32",
+     "livro": "1/5",
+     "municipio_br": "6/32",
+     "pais": "2/6",
+     "pessoa": "125/934",
+     "pintura": "0/4"
+    }
+   }
+  }
+ },
+ "reguas": {
+  "antes": {
+   "regua_compreensao_v1": {
+    "passou": 24,
+    "com_regra": 55,
+    "por_categoria": {
+     "atual": "0/3",
+     "conta": "0/3",
+     "conversa": "2/4",
+     "entendimento": "8/12",
+     "fato": "4/16",
+     "identidade": "9/10",
+     "logica": "0/2",
+     "memoria": "0/1",
+     "pedido": "1/4"
+    }
+   },
+   "regua_frequentes_v1": {
+    "passou": 41,
+    "com_regra": 100,
+    "por_categoria": {
+     "ciencia": "5/15",
+     "filosofia": "5/15",
+     "identidade": "3/10",
+     "logica": "4/15",
+     "negocios": "5/10",
+     "saudacao": "13/15",
+     "software": "6/20"
+    }
+   }
+  },
+  "depois": {
+   "regua_compreensao_v1": {
+    "passou": 34,
+    "com_regra": 55,
+    "por_categoria": {
+     "atual": "1/3",
+     "conta": "1/3",
+     "conversa": "4/4",
+     "entendimento": "8/12",
+     "fato": "7/16",
+     "identidade": "9/10",
+     "logica": "2/2",
+     "memoria": "1/1",
+     "pedido": "1/4"
+    }
+   },
+   "regua_frequentes_v1": {
+    "passou": 47,
+    "com_regra": 100,
+    "por_categoria": {
+     "ciencia": "8/15",
+     "filosofia": "8/15",
+     "identidade": "1/10",
+     "logica": "6/15",
+     "negocios": "6/10",
+     "saudacao": "10/15",
+     "software": "8/20"
+    }
+   }
+  }
+ },
+ "limites": "texto cru do modelo, sem o resto do chat; regras de palavra-chave; nada ligado no chat"
+}
