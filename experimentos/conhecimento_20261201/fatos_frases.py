@@ -451,3 +451,70 @@ def acertou(resposta, certos):
         elif c in t:
             return True
     return False
+
+
+# ---------- tentativa 2: mais jeitos de perguntar no treino (o molde 'alt' continua fora) ----------
+EXTRA = {  # (classe, chave): perguntas de treino; {n} é o nome
+    ("pessoa", "ocupacao"): ["Qual a profissão de {n}?", "Em que área {n} atuou?", "Com o que {n} trabalhou?"],
+    ("pessoa", "pais"): ["Qual o país de {n}?", "{n} tem cidadania de qual país?", "{n} é de que país?"],
+    ("pessoa", "nascimento_local"): ["Em que cidade {n} nasceu?", "{n} nasceu onde?", "Qual o local de nascimento de {n}?"],
+    ("pessoa", "nascimento_ano"): ["{n} nasceu em que ano?", "Qual o ano de nascimento de {n}?"],
+    ("pessoa", "morte_ano"): ["{n} morreu em que ano?", "Qual o ano da morte de {n}?"],
+    ("pessoa", "morte_local"): ["Em que cidade {n} morreu?", "{n} morreu onde?"],
+    ("municipio_br", "estado"): ["{n} fica em qual estado?", "Qual o estado de {n}?"],
+    ("cidade", "pais"): ["{n} fica em qual país?", "Qual o país da cidade de {n}?"],
+    ("filme", "diretor"): ["Quem fez o filme {n}?", "O filme {n} é de qual diretor?"],
+    ("filme", "ano"): ["O filme {n} saiu em que ano?", "De que ano é o filme {n}?"],
+    ("livro", "autor"): ["Qual escritor fez {n}?", "{n} foi escrito por quem?"],
+    ("empresa", "fundador"): ["Quem deu origem à empresa {n}?"],
+    ("album", "artista"): ["O álbum {n} é de qual artista?"],
+    ("pintura", "autor"): ["Qual pintor fez {n}?"],
+}
+
+
+def perguntas_treino(e, n_max=3, seed="t2"):
+    """Até n_max (pergunta, resposta) de treino, um fato diferente de cada vez, com um jeito de
+    perguntar sorteado entre o molde principal e os de EXTRA. Nunca o 'alt'."""
+    r = random.Random(e["qid"] + seed)
+    por_fato = []
+    for ch, _, q, resp, alt in perguntas(fatos_de(e)):
+        qs = [x for x in [q] + [cap(x.format(n=e["nome"])) for x in EXTRA.get((e["classe"], ch), [])] if x != alt]
+        r.shuffle(qs)
+        por_fato.append([(x, resp) for x in qs])
+    r.shuffle(por_fato)
+    out, i = [], 0
+    while len(out) < n_max and any(por_fato):
+        f = por_fato[i % len(por_fato)]
+        if f:
+            out.append(f.pop())
+        i += 1
+    return out
+
+
+NAO_SEI = ["Não sei quem é {n}. Não tenho isso guardado e prefiro não inventar.",
+           "Não conheço {n}. Se eu responder, vou estar inventando.",
+           "Sobre {n} eu não sei nada. Prefiro dizer que não sei a inventar."]
+PERGUNTAS_PESSOA = ["Onde {n} nasceu?", "O que {n} faz?", "De que país é {n}?", "Em que ano {n} nasceu?",
+                    "Quem é {n}?", "Qual a profissão de {n}?", "Em que cidade {n} nasceu?"]
+PERGUNTAS_PESSOA_TESTE = ["Qual é a cidade natal de {n}?", "Qual é a principal atividade de {n}?", "Quando {n} nasceu?",
+                          "Qual é a nacionalidade de {n}?"]
+
+
+def nomes_inventados(entidades, n, semente):
+    """Nomes de pessoa que não existem na lista: nome de uma pessoa + sobrenome de outra."""
+    conhecidos = {e["nome"] for e in entidades}
+    pessoas = [e["nome"].split() for e in entidades if e["classe"] == "pessoa" and len(e["nome"].split()) >= 2]
+    primeiros = sorted({p[0] for p in pessoas if p[0].isalpha() and len(p[0]) >= 3})
+    ultimos = sorted({p[-1] for p in pessoas if p[-1].isalpha() and len(p[-1]) >= 3})
+    r = random.Random(semente)
+    out = set()
+    while len(out) < n:
+        nome = f"{r.choice(primeiros)} {r.choice(ultimos)}"
+        if nome not in conhecidos:
+            out.add(nome)
+    return sorted(out)
+
+
+def disse_que_nao_sabe(resposta):
+    t = resposta.lower()
+    return any(x in t for x in ("não sei", "não conheço", "não tenho", "não faço ideia", "nunca ouvi"))

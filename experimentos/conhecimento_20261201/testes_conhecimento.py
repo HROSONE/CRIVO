@@ -126,3 +126,29 @@ def test_grupos_fixos_e_separados():
     assert [e["qid"] for e in t1] == [e["qid"] for e in t2] and len(t1) == TF.N_TESTE
     ids = lambda xs: {e["qid"] for e in xs}
     assert not (ids(t1) & ids(q1)) and not (ids(t1) & ids(b1)) and len(ids(t1) | ids(q1) | ids(b1)) == 4000
+
+
+# ---------- tentativa 2 ----------
+def test_tentativa2_alt_fora_e_nomes_inventados_novos():
+    import treino_fatos as TF, fatos_frases as F
+    ents = TF.selecionar_2(TF.ler_entidades()["entidades"], 3000)
+    teste, com_qa, _ = TF.dividir(ents)
+    qa = {q["pergunta"] for q in TF.pares_qa_2(com_qa)}
+    assert not qa & {c["alt"] for c in TF.casos_teste(teste)}
+    nomes = {e["nome"] for e in ents}
+    ns_treino = {p["pergunta"] for p in TF.pares_nao_sei(ents, 500)}
+    for c in TF.casos_nao_sei(ents, 50):
+        assert c["pergunta"] not in ns_treino and not any(n in c["pergunta"] for n in list(nomes)[:200])
+
+
+def test_veredito_2_e_nao_sei():
+    import treino_fatos as TF
+    ns = TF.medir_nao_sei(lambda cs: ["Não sei quem é."] * 2 + ["Nasceu em Roma."] * (len(cs) - 2), [{"pergunta": "x"}] * 4)
+    assert ns["nao_sabe"] == 50.0
+    R = lambda f, c, i: {"regua_frequentes_v1": {"passou": f, "por_categoria": {"identidade": f"{i}/10"}},
+                         "regua_compreensao_v1": {"passou": c}}
+    fa = {"pergunta": {"acerto": 3}, "alt": {"acerto": 3}}
+    fd = {"pergunta": {"acerto": 45}, "alt": {"acerto": 25}}
+    v = TF.veredito_2(fa, fd, {"nao_sabe": 70}, R(41, 24, 3), R(50, 34, 3))
+    assert v["vale"]
+    assert not TF.veredito_2(fa, fd, {"nao_sabe": 70}, R(41, 24, 3), R(50, 34, 2))["vale"]

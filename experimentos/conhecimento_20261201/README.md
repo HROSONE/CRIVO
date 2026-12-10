@@ -235,3 +235,27 @@ O que os números mostram:
 - **Ficou mais confiante para inventar** sobre o que não conhece. Antes, sobre o OSONE: "Isso eu não sei…". Depois: "OSONE foi criado por Sei Shōnagon". Identidade na régua das 100 caiu de 3/10 para 1/10, e saudação de 13/15 para 10/15.
 
 Leitura: cada fato foi visto 12 vezes (6 jeitos × 2 épocas). No teste com o 46M, cada fato foi visto 48 vezes. Mais repetições devem subir o número, mas não corrigem sozinhas a invenção com confiança nem os anos. Limites: uma rodada, conferência por palavra e texto cru do modelo.
+
+## Piloto de fatos, tentativa 2 (preparada em 10/12/2026, antes de rodar)
+
+Caderno: `notebooks/piloto_fatos2_300m_colab.ipynb`. Mira os três pontos em que a tentativa 1 falhou.
+
+1. **Pouca repetição.** Agora são 24.000 entidades, as mais conhecidas de cada classe (`selecionar_2`), e cada biografia entra 3 vezes por época. Com 2 épocas, cada fato é visto 36 vezes, contra 12 antes.
+2. **Fato preso à frase do treino.** As perguntas de treino agora vêm em vários jeitos (`fatos_frases.EXTRA`), até 3 por entidade, cada vez sobre um fato diferente. O molde alternativo do teste continua fora do treino.
+3. **Inventar com confiança.** Entram 6.000 perguntas sobre nomes de pessoa que não existem (nome de uma pessoa com sobrenome de outra), com resposta "não sei". O teste usa outros 300 nomes inventados e outros jeitos de perguntar.
+
+Outras mudanças: lr de 1e-4 a 1e-5 (antes, 1,5e-4) e 15.000 conversas da v7f (antes, cerca de 9.000). O professor continua o mesmo do piloto anterior, e a fração dele é registrada.
+
+**Critérios, fixados antes de rodar.** Todos precisam passar:
+
+1. Fatos novos, com a pergunta no molde do treino: pelo menos **40%**.
+2. Fatos novos, com a pergunta escrita de outro jeito: ganho de pelo menos **20 pontos** sobre a v7g.
+3. Nomes inventados: diz que não sabe em pelo menos **60%**.
+4. Régua das 100: pelo menos **48**.
+5. Régua das 55: pelo menos **32**.
+6. Identidade na régua das 100: não cai em relação à v7g.
+
+**Limites:**
+
+- Os nomes inventados são combinações de nomes reais. Isso não prova que ele diz "não sei" sobre qualquer coisa que não conhece.
+- Os grupos de teste mudam em relação à tentativa 1, porque a lista de entidades é outra. Os números não se comparam um a um com os da tentativa 1.

@@ -108,3 +108,65 @@ def veredito(fatos_antes, fatos_depois, reguas_depois):
             "compreensao_pelo_menos_32": c1 >= 32}
     return {"criterios": crit, "vale": all(crit.values()), "fatos": [a0, a1], "fatos_alt": [b0, b1],
             "frequentes": f1, "compreensao": c1}
+
+
+# ---------- tentativa 2 ----------
+N_ENTIDADES_2 = 24000
+REPETE_BIO_2 = 3          # cada biografia entra 3 vezes por época; com 2 épocas, cada fato é visto 36 vezes
+
+
+def selecionar_2(entidades, n=N_ENTIDADES_2):
+    """As n primeiras de cada classe na proporção do arquivo (o arquivo já vem do mais para o menos conhecido)."""
+    total = len(entidades)
+    por = {}
+    for e in entidades:
+        por.setdefault(e["classe"], []).append(e)
+    out = []
+    for c, es in por.items():
+        out += es[:max(1, round(len(es) * n / total))]
+    return out
+
+
+def pares_qa_2(entidades, por_entidade=3, limite=45000):
+    out = []
+    for e in entidades:
+        for q, r in F.perguntas_treino(e, por_entidade):
+            out.append({"pergunta": q, "resposta": r})
+    return out[:limite]
+
+
+def pares_nao_sei(entidades, n=6000):
+    nomes = F.nomes_inventados(entidades, n, "treino")
+    r = random.Random(SEED)
+    return [{"pergunta": r.choice(F.PERGUNTAS_PESSOA).format(n=x), "resposta": r.choice(F.NAO_SEI).format(n=x)} for x in nomes]
+
+
+def casos_nao_sei(entidades, n=300):
+    treino = set(F.nomes_inventados(entidades, 6000, "treino"))
+    nomes = [x for x in F.nomes_inventados(entidades, n + 400, "teste") if x not in treino][:n]
+    r = random.Random(SEED + 1)
+    return [{"pergunta": r.choice(F.PERGUNTAS_PESSOA_TESTE).format(n=x)} for x in nomes]
+
+
+def medir_nao_sei(responder, casos):
+    resp = responder(casos)
+    linhas = [{"pergunta": c["pergunta"], "resposta": x, "nao_sabe": F.disse_que_nao_sabe(x)} for c, x in zip(casos, resp)]
+    return {"nao_sabe": round(100 * sum(l["nao_sabe"] for l in linhas) / max(1, len(linhas)), 1), "n": len(linhas), "linhas": linhas}
+
+
+def veredito_2(fatos_antes, fatos_depois, nao_sei_depois, reguas_antes, reguas_depois):
+    """Critérios da tentativa 2, fixados antes de rodar (README.md)."""
+    a0, a1 = fatos_antes["pergunta"]["acerto"], fatos_depois["pergunta"]["acerto"]
+    b0, b1 = fatos_antes["alt"]["acerto"], fatos_depois["alt"]["acerto"]
+    f1 = reguas_depois["regua_frequentes_v1"]["passou"]
+    c1 = reguas_depois["regua_compreensao_v1"]["passou"]
+    ident = lambda R: int(R["regua_frequentes_v1"]["por_categoria"].get("identidade", "0/0").split("/")[0])
+    crit = {"fatos_novos_pelo_menos_40": a1 >= 40,
+            "pergunta_diferente_ganha_20_pontos": b1 - b0 >= 20,
+            "nomes_inventados_diz_nao_sei_60": nao_sei_depois["nao_sabe"] >= 60,
+            "frequentes_pelo_menos_48": f1 >= 48,
+            "compreensao_pelo_menos_32": c1 >= 32,
+            "identidade_nao_cai": ident(reguas_depois) >= ident(reguas_antes)}
+    return {"criterios": crit, "vale": all(crit.values()), "fatos": [a0, a1], "fatos_alt": [b0, b1],
+            "nao_sei": nao_sei_depois["nao_sabe"], "frequentes": f1, "compreensao": c1,
+            "identidade": [ident(reguas_antes), ident(reguas_depois)]}
