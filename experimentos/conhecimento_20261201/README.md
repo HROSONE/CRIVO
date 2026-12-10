@@ -259,3 +259,29 @@ Outras mudanças: lr de 1e-4 a 1e-5 (antes, 1,5e-4) e 15.000 conversas da v7f (a
 
 - Os nomes inventados são combinações de nomes reais. Isso não prova que ele diz "não sei" sobre qualquer coisa que não conhece.
 - Os grupos de teste mudam em relação à tentativa 1, porque a lista de entidades é outra. Os números não se comparam um a um com os da tentativa 1.
+
+### Resultado da tentativa 2 (10/12/2026, L4, 80 min de treino): NÃO VALE (4 de 6 critérios)
+
+Resumo completo em `resultados_piloto_fatos/resumo_piloto_fatos2.json`. Os pesos ficam só no Drive (`piloto_fatos2_20261210_041252`). O professor é 3,6% dos exemplos e 7,5% dos tokens.
+
+| Critério | v7g | Tentativa 2 | Precisava | |
+|---|---|---|---|---|
+| Fatos novos, pergunta do treino | 2,9% | **73,5%** | 40% ou mais | passou |
+| Fatos novos, pergunta diferente | 3,8% | **57,9%** | +20 | passou |
+| Nomes inventados: diz não sei | 1,0% | **12,7%** | 60% ou mais | **não passou** |
+| Régua das 100 | 41 | **56** | 48 ou mais | passou |
+| Régua das 55 | 24 | **33** | 32 ou mais | passou |
+| Identidade (régua das 100) | 3/10 | **1/10** | não cair | **não passou** |
+
+O que os números mostram:
+
+- **Repetir mais funcionou para fatos.** Acerto por tipo, com a pergunta do treino:
+  - ano de nascimento: 96 de 175 (antes, 2 de 180);
+  - local de morte: 99 de 124;
+  - diretor: 25 de 27.
+
+  Com a pergunta diferente, ano de morte quase não sai: 5 de 122. Ele responde o lugar em vez do ano.
+- **A régua das 100 chegou a 56**, o maior número medido até aqui no texto cru. O maior ganho foi em ciência, de 5 para 11. Mas parte das respostas que passam na conferência por palavra ainda tem erros, por exemplo "átomos são partículas que precisam de uma célula".
+- **Não aprendeu a separar o que sabe do que não sabe.** Diz "não sei" em 12,7% dos nomes inventados, e nos outros inventa ("Alberto Sachs nasceu em Karlsruhe"). Também continua inventando sobre o OSONE ("criado por Sun Tzu"). Ganhou um acerto de identidade ("Quem é Henryzinho?" → "Não conheço"), mas perdeu outros: "Quem sou eu?" virou resposta sobre ele mesmo.
+
+Leitura: com fatos vistos muitas vezes, o 300M guarda e responde fatos. Os exemplos de "não sei" não o ensinaram a reconhecer o que não está na memória. Esse controle precisa vir de fora do modelo, por exemplo conferindo se o nome está na lista de entidades que ele aprendeu antes de deixá-lo responder.
