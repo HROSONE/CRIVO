@@ -317,3 +317,23 @@ Com a primeira versão da trava, "fato" caiu de 11 para 9 na régua das 55. As d
 - Parte das respostas que passam nas réguas por palavra tem conteúdo errado. Por exemplo: "o gargalo no sistema pode ser causado por falta de água" e "átomos são partículas que precisam de uma célula".
 - A trava cobre só perguntas de fato sobre as 24 mil entidades. Fora delas, o modelo continua podendo inventar em conversa aberta, como antes.
 - Os pesos ficam no Drive do criador, num link compartilhado. O workflow do APK baixa de lá e confere o SHA-256 (`6c19a86f…`). Esta sessão não tem permissão para criar a release no GitHub.
+
+### Mistura de pesos sem treino (12/12/2026): não vale
+
+O criador pediu: "Testa a mistura". A ideia era fazer a média dos pesos, (1 − a)·v7g + a·fatos2, para ver se alguma proporção guarda os fatos da fatos2 sem perder a identidade da v7g. Não houve treino nenhum.
+
+A medida foi no texto cru do modelo, em CPU, com `mistura_pesos.py`. A geração é a mesma do piloto, com cache de atenção. Antes de medir, conferi que ela dá respostas idênticas às do `treino_piloto.responder`. Os casos são os mesmos da tentativa 2: os primeiros 300 de fatos e 150 de "não sei". Respostas por caso: `resultados_piloto_fatos/mistura_v7g_fatos2.json`.
+
+| a (parte da fatos2) | Fatos novos | Pergunta diferente | Diz "não sei" | Régua 55 | Régua 100 | Identidade (100) |
+|---|---|---|---|---|---|---|
+| 0 (v7g) | 2,7% | 4,6% | 0,7% | 24 | 42 | 3/10 |
+| 0,5 | 21,7% | 11,5% | 6,7% | 33 | 48 | 2/10 |
+| 0,7 | 42,3% | 32,7% | 8,7% | 33 | 54 | 3/10 |
+| 1 (fatos2) | **74,3%** | **59,6%** | **17,3%** | 34 | 51 | 2/10 |
+
+**Leitura:**
+
+- Nenhuma mistura fica com o melhor das duas.
+- Os fatos caem rápido quando entra v7g: com 30% de v7g, o acerto já vai de 74% para 42%.
+- A identidade não volta. A diferença entre 2 e 3 de 10 é um caso só ("O que você sabe sobre mim…").
+- A mistura 0,7 ganha 2 pontos nas réguas (87 contra 85), mas perde 32 pontos em fatos. Por isso, a fatos2 pura continua no app.
