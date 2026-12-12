@@ -1,0 +1,154 @@
+"""Testes do piloto de conhecimento (sem GPU): python -m pytest experimentos/conhecimento_20261201/testes_conhecimento.py"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import professor_conhecimento as P  # noqa: E402
+
+
+class Perguntas(unittest.TestCase):
+    def test_pedidos_cobrem_temas_e_sao_deterministicos(self):
+        a, b = P.pedidos_perguntas(2000), P.pedidos_perguntas(2000)
+        self.assertEqual(a, b)
+        self.assertGreaterEqual(len(a) * 20, 2000 * 1.4)
+        self.assertEqual({p["tema"] for p in P.pedidos_perguntas(20 * len(P.TEMAS + P.TEMAS_CODIGO) * len(P.ESTILOS))}, {t for t, _ in P.TEMAS + P.TEMAS_CODIGO})
+
+    def test_le_linhas_tira_numeracao_repetidas_regua_e_crise(self):
+        excl = P.Excluidas(["Quem descobriu o Brasil?"])
+        saida = [{"id": "q00000", "texto": "1. Por que o céu é azul?\n- por que o ceu e azul\n2) Quem descobriu o Brasil?\n"
+                                          "quem descobriu o brasil afinal?\nQuero me matar, o que faço?\nok\n"
+                                          "Como faço arroz soltinho?"}]
+        pedidos = [{"id": "q00000", "tema": "ciência"}]
+        perguntas, rel = P.ler_perguntas(saida, pedidos, excl)
+        textos = sorted(q["pergunta"] for q in perguntas)
+        self.assertEqual(textos, ["Como faço arroz soltinho?", "Por que o céu é azul?"])
+        self.assertEqual(rel["repetidas"], 1)
+        self.assertEqual(rel["regua_ou_teste"], 2)
+        self.assertEqual(rel["crise"], 1)
+
+    def test_reguas_reais_ficam_de_fora(self):
+        excl = P.excluidas(com_congeladas=False)
+        for t in P.textos_de_regua()[:40]:
+            self.assertTrue(excl.contem(t), t)
+
+
+class Respostas(unittest.TestCase):
+    def test_recusas(self):
+        ok = "O céu é azul porque a luz do sol se espalha no ar, e a luz azul se espalha mais que as outras cores."
+        self.assertIsNone(P.motivo_recusa(ok))
+        self.assertEqual(P.motivo_recusa(ok, "length"), "cortada")
+        self.assertEqual(P.motivo_recusa("Sim."), "curta")
+        self.assertEqual(P.motivo_recusa("Como um modelo de linguagem, eu acho que o céu é azul por causa da luz."), "proibido")
+        self.assertEqual(P.motivo_recusa("Veja:\n- primeiro passo é lavar o arroz\n- depois refogar"), "markdown")
+        self.assertEqual(P.motivo_recusa("天空是蓝色的 porque a luz do sol se espalha no ar."), "outra_lingua")
+        self.assertEqual(P.motivo_recusa("The sky is blue because sunlight scatters in the air and blue scatters more."),
+                         "nao_parece_portugues")
+
+    def test_codigo_guarda_linhas_e_tira_cercas(self):
+        bruto = ("<think>\n</think>\n\nUse uma função que recebe os dois números:\n\n```python\n"
+                 "def soma(a, b):\n    # devolve a soma\n    return a + b   \n\n\n\nprint(soma(2, 3))\n```\n")
+        limpo = P.limpar_resposta(bruto, codigo=True)
+        self.assertEqual(limpo, "Use uma função que recebe os dois números:\n\ndef soma(a, b):\n    # devolve a soma\n"
+                                "    return a + b\n\nprint(soma(2, 3))")
+        self.assertIsNone(P.motivo_recusa(limpo, codigo=True))
+        self.assertEqual(P.motivo_recusa("Use **isto**: print(1) para mostrar o número", codigo=True), "markdown")
+
+    def test_pergunta_de_codigo_usa_o_pedido_de_codigo(self):
+        ped = P.pedidos_respostas([{"pergunta": "como somo dois números em python?", "tema": "programação em Python"},
+                                   {"pergunta": "por que o céu é azul?", "tema": "ciência"}])
+        self.assertIs(ped[0]["mensagens"][0]["content"], P.SISTEMA_CODIGO)
+        self.assertIs(ped[1]["mensagens"][0]["content"], P.SISTEMA_RESPOSTAS)
+        self.assertGreater(ped[0]["max_tokens"], ped[1]["max_tokens"])
+
+    def test_limpa_pensamento(self):
+        self.assertEqual(P.limpar_resposta("<think>\nhmm\n</think>\n\nO Brasil tem 26 estados  e um distrito."),
+                         "O Brasil tem 26 estados e um distrito.")
+
+    def test_ler_e_dividir(self):
+        perguntas = [{"pergunta": f"pergunta número {i} sobre o mar?", "tema": "natureza"} for i in range(50)]
+        saida = [{"id": f"r{i:06d}", "texto": "O mar é salgado por causa dos sais que os rios levam para ele.", "fim": "stop"}
+                 for i in range(50)]
+        pares, rel = P.ler_respostas(saida, perguntas)
+        self.assertEqual(rel["aceitos"], 50)
+        treino, dev = P.dividir(pares, n_dev=10)
+        self.assertEqual((len(treino), len(dev)), (40, 10))
+        self.assertFalse({P.ch(p["pergunta"]) for p in treino} & {P.ch(p["pergunta"]) for p in dev})
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+# ---------- piloto de fatos ----------
+def _curie():
+    return {"qid": "Q7186", "classe": "pessoa", "nome": "Marie Curie", "descricao": "física e química",
+            "fatos": {"P21": [{"v": "f"}], "P106": [{"v": "físico", "f": "física"}], "P27": [{"v": "Polônia"}],
+                      "P19": [{"v": "Varsóvia"}], "P569": [{"v": "1867"}], "P570": [{"v": "1934"}]}}
+
+
+def test_biografias_variam_e_guardam_os_fatos():
+    import fatos_frases as F
+    textos, fatos = F.biografias(_curie())
+    assert len(textos) == F.VARIANTES and len(set(textos)) == F.VARIANTES
+    for t in textos:
+        for certo in ("Varsóvia", "1867", "1934", "Polônia", "física"):
+            assert certo in t, (certo, t)
+    assert "físico" not in " ".join(textos)   # forma feminina
+
+
+def test_artigos_dos_paises():
+    import fatos_frases as F
+    assert F.de("Brasil", True) == "do Brasil" and F.de("França", True) == "da França"
+    assert F.de("Portugal", True) == "de Portugal" and F.em("Estados Unidos", True) == "nos Estados Unidos"
+    assert F.em("São Paulo") == "em São Paulo" and F.de("Bahia") == "da Bahia" and F.em("Rio de Janeiro") == "no Rio de Janeiro"
+
+
+def test_pergunta_alternativa_nao_entra_no_treino():
+    import fatos_frases as F, treino_fatos as TF
+    qa = TF.pares_qa([_curie()])
+    alts = [alt for *_, alt in F.perguntas(F.fatos_de(_curie())) if alt]
+    assert alts and not {p["pergunta"] for p in qa} & set(alts)
+
+
+def test_conferencia_de_ano_nao_aceita_numero_maior():
+    import fatos_frases as F
+    assert F.acertou("Ela nasceu em 1867.", ["1867"])
+    assert not F.acertou("Ela nasceu em 18671.", ["1867"]) and not F.acertou("Nasceu em 1868.", ["1867"])
+    assert F.acertou("Fica em Varsóvia.", ["Varsóvia"])
+
+
+def test_grupos_fixos_e_separados():
+    import treino_fatos as TF
+    ents = [{"qid": f"Q{i}"} for i in range(4000)]
+    t1, q1, b1 = TF.dividir(ents)
+    t2, q2, b2 = TF.dividir(list(reversed(ents)))
+    assert [e["qid"] for e in t1] == [e["qid"] for e in t2] and len(t1) == TF.N_TESTE
+    ids = lambda xs: {e["qid"] for e in xs}
+    assert not (ids(t1) & ids(q1)) and not (ids(t1) & ids(b1)) and len(ids(t1) | ids(q1) | ids(b1)) == 4000
+
+
+# ---------- tentativa 2 ----------
+def test_tentativa2_alt_fora_e_nomes_inventados_novos():
+    import treino_fatos as TF, fatos_frases as F
+    ents = TF.selecionar_2(TF.ler_entidades()["entidades"], 3000)
+    teste, com_qa, _ = TF.dividir(ents)
+    qa = {q["pergunta"] for q in TF.pares_qa_2(com_qa)}
+    assert not qa & {c["alt"] for c in TF.casos_teste(teste)}
+    nomes = {e["nome"] for e in ents}
+    ns_treino = {p["pergunta"] for p in TF.pares_nao_sei(ents, 500)}
+    for c in TF.casos_nao_sei(ents, 50):
+        assert c["pergunta"] not in ns_treino and not any(n in c["pergunta"] for n in list(nomes)[:200])
+
+
+def test_veredito_2_e_nao_sei():
+    import treino_fatos as TF
+    ns = TF.medir_nao_sei(lambda cs: ["Não sei quem é."] * 2 + ["Nasceu em Roma."] * (len(cs) - 2), [{"pergunta": "x"}] * 4)
+    assert ns["nao_sabe"] == 50.0
+    R = lambda f, c, i: {"regua_frequentes_v1": {"passou": f, "por_categoria": {"identidade": f"{i}/10"}},
+                         "regua_compreensao_v1": {"passou": c}}
+    fa = {"pergunta": {"acerto": 3}, "alt": {"acerto": 3}}
+    fd = {"pergunta": {"acerto": 45}, "alt": {"acerto": 25}}
+    v = TF.veredito_2(fa, fd, {"nao_sabe": 70}, R(41, 24, 3), R(50, 34, 3))
+    assert v["vale"]
+    assert not TF.veredito_2(fa, fd, {"nao_sabe": 70}, R(41, 24, 3), R(50, 34, 2))["vale"]

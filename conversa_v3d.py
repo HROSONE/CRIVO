@@ -92,6 +92,16 @@ if (PASTA_300M / "pesos_numpy.npz").is_file():
     PESOS_SHA256_46M = PESOS_SHA256_300M
     NPZ_SHA256_46M = NPZ_SHA256_300M
     PRAZO_SITE = 45.0
+# Tentativa 2 do piloto de fatos (experimentos/conhecimento_20261201): o v7g treinado com 24 mil entidades do
+# Wikidata em frases variadas. Entra no APK por decisão do criador, com a trava dos fatos (trava_fatos.py).
+PASTA_FATOS2 = RAIZ / "artefatos" / "conversa300m_fatos2_pt"
+PESOS_SHA256_FATOS2 = "2b835f17ba964fa4dad77e7ea63acc7fef30f7a517821a3e42f23a2139904fcd"
+NPZ_SHA256_FATOS2 = "6c19a86f9cc8a4af06a6f8eecd0cea4810f6c4f84ad5119318075860a3561719"
+if (PASTA_FATOS2 / "pesos_numpy.npz").is_file():
+    PASTA_46M = PASTA_FATOS2
+    PESOS_SHA256_46M = PESOS_SHA256_FATOS2
+    NPZ_SHA256_46M = NPZ_SHA256_FATOS2
+    PRAZO_SITE = 45.0
 FORMATO6_SHA256 = "114e2c1f1287a9939636ee13c8e0b77d22c549a2cb25711a4c5f343fc26b7e2b"
 # "Em uma frase" do IDENTIDADE.md, como no treino (gerar_fase6b.resumo_identidade); testes conferem.
 QUEM = ("O CRIVO é uma inteligência artificial curiosa e calma, que ama aprender, diz a verdade com carinho, "
@@ -104,7 +114,7 @@ MAX_PARES_46M = 12
 PRAZO_REFAZER = 2.0     # turno antigo refeito para o histórico: as mesmas tentativas, até 2 s
 PRAZO_PEDIDO = 15.0     # o pedido inteiro (histórico refeito + resposta), contado desde o começo
 
-DECISAO_46M = {"data": "2026-10-20", "modelo": "v7g_300m" if PASTA_46M == PASTA_300M else "v7c_46m", "decisao": "ligar no chat por decisão do criador",
+DECISAO_46M = {"data": "2026-10-20", "modelo": "v7c_46m", "decisao": "ligar no chat por decisão do criador",
                "frase": "Coloca no chat as melhores a gente faz pra depois", "aprovada": True,
                "regua": "passou nos 5 critérios fixados nas duas rodadas, contra o 46M da 6b v4 nas mesmas frases: "
                         "v3 +6,3/+6,4, v1 +9,0/+7,4, paráfrases +5,2/+8,2, grok +2,5/+1,0, v4 −1,5/−0,2 pontos; "
@@ -116,6 +126,49 @@ DECISAO_46M = {"data": "2026-10-20", "modelo": "v7g_300m" if PASTA_46M == PASTA_
                "a_mais": "lembranças da memória do aparelho, identidade do IDENTIDADE.md, contexto de 1024 tokens",
                "protecao": "crise.py (crise e emergência de saúde) responde antes; conferência por frase",
                "reserva": "CRIVO_CONVERSA=f volta para a v4 F"}
+
+# Ficha própria do 300M: a do 46M cita números que não são dele.
+DECISAO_300M = {"data": "2026-11-22", "modelo": "v7g_300m", "decisao": "ligar no APK por decisão do criador",
+                "frase": "Mas eu não quero mais treinar a 46m só a de 300m", "aprovada": False,
+                "regua": "a v7f (de que a v7g é polimento) passou nos 5 critérios contra o 46M v7c (rodada 1, 21/11): "
+                         "v3 +3,2, v1 +2,8, paráfrases +3,1, grok +0,2, v4 −1,5; frases reais 13/15; usa o fato 1,0; "
+                         "urgência 124 contra 117; a guarda da dev não passou (folga −7,95). "
+                         "v7g: guarda ainda reprovada (identidade 166/191 contra 171/191, folga −2,62); "
+                         "os 5 critérios oficiais da v7g não foram medidos",
+                "regua_local": "réguas de compreensão (55) e frequentes (100) no código de 23/11, em CPU: "
+                               "v7g 38 + 43 = 81, 46M v7c 35 + 39 = 74",
+                "limites": "não aprovada pela régua própria (guarda reprovada; v7g sem os 5 critérios); identidade abaixo do 46M na guarda; "
+                           "memória caiu nas réguas locais; 7 a 12 s por resposta em NumPy, 1,4 GB de RAM",
+                "professor": "dados da série v7 (v7c e v7f): falas da pessoa em parte escritas pelo professor "
+                             "(Qwen3-32B-AWQ, Apache 2.0); respostas das listas do projeto",
+                "protecao": "crise.py (crise e emergência de saúde) responde antes; juiz do ambiente.py corta invenção",
+                "reserva": "apagar artefatos/conversa300m_v7g_pt volta para o 46M v7c"}
+# Ficha da tentativa 2 do piloto de fatos: números de resultados_piloto_fatos/resumo_piloto_fatos2.json.
+DECISAO_FATOS2 = {"data": "2026-12-10", "modelo": "fatos2_300m", "decisao": "ligar no APK por decisão do criador, com trava",
+                  "frase": "pode colocar ele no app e montar trava. depois resolvemos pq esta demorando",
+                  "aprovada": False,
+                  "regua": "não passou na regra fixada antes do treino (4 de 6 critérios): fatos novos 2,9% → 73,5% "
+                           "(pedido 40%), mesma pergunta de outro jeito 3,8% → 57,9% (pedido +20), régua frequentes "
+                           "41 → 56 (pedido 48), régua de compreensão 24 → 33 (pedido 32); FALHOU em 'não sei' sobre "
+                           "pessoa inventada 1,0% → 12,7% (pedido 60%) e em identidade 3 → 1 de 10 (pedido não cair)",
+                  "limites": "não aprovada pela régua própria; inventa sobre o que não conhece (a trava cobre só "
+                             "perguntas de fato); identidade caiu na régua do modelo sozinho e, no chat, ele responde "
+                             "sobre si quando a pessoa pergunta o próprio nome (a trava deixa o texto de sempre); "
+                             "copia mal o resultado conferido ('17 vezes 23 é 39', barrado pela trava); anos ainda "
+                             "erram (96 de 175); parte das respostas que passam nas réguas por palavra tem conteúdo "
+                             "errado ('o gargalo pode ser falta de água')",
+                  "regua_chat": "chat completo, código de 10/12, CPU: fatos2 com trava 38 (55) + 52 (100) = 90; "
+                                "v7g no mesmo código 38 + 45 = 83 (resultados_piloto_fatos/chat_*.json)",
+                  "professor": "7,5% dos tokens do treino (3,6% dos exemplos) vieram dos pares do piloto de "
+                               "conhecimento, escritos pelo professor (Qwen3-14B-AWQ, Apache 2.0); as biografias e "
+                               "perguntas de fato são do Wikidata (CC0) em moldes do projeto",
+                  "trava": "trava_fatos.py: em pergunta sobre uma das 24 mil entidades do treino, a resposta só passa "
+                           "se trouxer o valor certo da lista e nenhum número ou nome fora dela; nas outras, só passa "
+                           "'não sei'",
+                  "protecao": "crise.py (crise e emergência de saúde) responde antes; juiz do ambiente.py corta invenção",
+                  "reserva": "apagar artefatos/conversa300m_fatos2_pt volta para a v7g"}
+DECISAO_FASE6 = (DECISAO_FATOS2 if PASTA_46M == PASTA_FATOS2 else
+                 DECISAO_300M if PASTA_46M == PASTA_300M else DECISAO_46M)
 
 DECISAO = {"data": "2026-10-14", "modelo": "fase5_v4_F", "decisao": "ligar no chat por decisão do criador",
            "frase": "coloque a F no chat. 100% do chat. quem fala deve ser ele em tudo", "aprovada": False,
@@ -250,14 +303,17 @@ def formato6():
 
 def _nome_modelo_fase6(pasta):
     """Nome público correspondente ao pacote de pesos que será carregado."""
-    return "v7g_300m" if Path(pasta).resolve() == PASTA_300M.resolve() else "v7c_46m"
+    pasta = Path(pasta).resolve()
+    if pasta == PASTA_FATOS2.resolve():
+        return "fatos2_300m"
+    return "v7g_300m" if pasta == PASTA_300M.resolve() else "v7c_46m"
 
 
 class Conversa46mNumpy(ConversaNumpy):
     """Transformer da fase 6 em NumPy: 24 camadas, contexto 1024, prompt da fase 6 e freio de repetição."""
     formato6 = True
-    nome = DECISAO_46M["modelo"]
-    decisao = DECISAO_46M
+    nome = DECISAO_FASE6["modelo"]
+    decisao = DECISAO_FASE6
     max_pares = MAX_PARES_46M
 
     def __init__(self, pasta=PASTA_46M, prazo=None):
@@ -268,7 +324,8 @@ class Conversa46mNumpy(ConversaNumpy):
         # O nome público acompanha os pesos efetivamente carregados: o APK usa v7g 300M;
         # instalações que ainda levam o pacote anterior continuam identificadas corretamente.
         self.nome = _nome_modelo_fase6(pasta)
-        self.decisao = {**DECISAO_46M, "modelo": self.nome}
+        self.decisao = {"fatos2_300m": DECISAO_FATOS2, "v7g_300m": DECISAO_300M}.get(self.nome, DECISAO_46M)
+        self.trava_fatos = self.nome == "fatos2_300m"
         npz = pasta / "pesos_numpy.npz"
         if _sha(npz) != NPZ_SHA256_46M or _sha(pasta / "tokenizer.json") != TOKENIZER_SHA256:
             raise RuntimeError("pesos NumPy do modelo de conversa ausentes ou diferentes dos registrados")
@@ -541,18 +598,41 @@ def contexto_do_turno(bot, fala, ident, resposta):
     return ctx, exigir
 
 
+# Falhas da conferência que são só de forma; as outras (fato, nome, número, marca) a trava não deixa passar.
+FALHAS_DE_FORMA = {"terminou", "sem_repeticao", "tudo_ok"}
+
+
 def aplicar(bot, fala, ident, resposta, modelo):
     """(ident, resposta, trace). Sem modelo, fora da conversa ou reprovada: o texto de sempre."""
     trace = {"ligada": modelo is not None, "usada": False, "motivo": None,
              "modelo": getattr(modelo, "nome", "fase5_v4_F"),
-             "decisao": "criador; 46M v7c, aprovado na régua própria nas duas rodadas" if getattr(modelo, "formato6", False)
+             "decisao": ("criador; 300M fatos2 com trava, sem aprovação da régua própria" if getattr(modelo, "nome", "") == "fatos2_300m"
+                         else "criador; 300M v7g, sem aprovação da régua própria" if getattr(modelo, "nome", "") == "v7g_300m"
+                         else "criador; 46M v7c, aprovado na régua própria nas duas rodadas") if getattr(modelo, "formato6", False)
                         else "criador; v4 F reprovada",
              "aprovada": bool((getattr(modelo, "decisao", None) or {}).get("aprovada")),
              "motor": "c" if getattr(modelo, "motor", None) is not None else "numpy"}
     if modelo is None:
         trace["motivo"] = "desligada"
         return ident, resposta, trace
+    # Trava dos fatos (trava_fatos.py): pergunta sobre uma entidade que o modelo aprendeu. Ele responde como no
+    # treino (só "quem" no contexto), e a resposta só passa se a lista conferir; sem isso, fica o texto de sempre.
+    achadas = None
+    fiel_por_trava = False
+    if getattr(modelo, "trava_fatos", False) and not ident.startswith("crise"):
+        import trava_fatos
+        achadas = trava_fatos.entidade(fala)
+        if achadas and ident not in ("fora", "duvida") and (
+                ident.startswith(("conhecimento:", "enciclopedia:")) or not trava_fatos.chaves_perguntadas(fala)
+                or not trava_fatos.conferir(resposta, achadas, fala, aceita_nao_sei=False)):
+            # O CRIVO já tem a resposta conferida ("Onde nasceu Machado de Assis?"): a frase do modelo só a
+            # substitui se passar na conferência; frase não conferida sobre fato não vai ("nasceu em o Rio Grande").
+            # Só a pergunta por um fato certo (ano, lugar) que o texto de sempre não traz vai para o modelo.
+            fiel_por_trava, achadas = True, None
+            trace["trava"] = {"fiel": True}
     ctx, exigir = contexto_do_turno(bot, fala, ident, resposta)
+    if ctx is None and achadas:
+        ctx, exigir = {}, {}   # o texto de sempre não traz o fato pedido ("Em que ano Pelé nasceu?")
     if ctx is None:
         trace["motivo"] = exigir
         return ident, resposta, trace
@@ -593,6 +673,14 @@ def aplicar(bot, fala, ident, resposta, modelo):
     # estrutura celular…" passava na marca): sem isso, fica o texto de sempre.
     import enciclopedia
     nao_sabe = ident in ("fora", "duvida") and bool(ctx.get("assunto") or enciclopedia.assunto(fala))
+    historico_modelo = historico
+    if achadas:
+        ctx_modelo = {"quem": QUEM}
+        caso = {"contexto": {}, "mensagem": " ".join([fala, trava_fatos.fontes(achadas), QUEM]),
+                "historico": historico, "exigir": {}}
+        historico_modelo = []   # como no treino: a pergunta sozinha
+        nao_sabe = False
+        trace["trava"] = {"entidade": achadas[0]["n"], "classe": achadas[0]["c"]}
     trace["tentativas"] = 0
     frases = []   # (texto, terminou, falhas da conferência, falhas do juiz)
     for k in range(tentativas):
@@ -600,7 +688,7 @@ def aplicar(bot, fala, ident, resposta, modelo):
         if resta <= 0.5:
             break
         try:
-            texto, terminou = modelo.conversar(ctx_modelo, historico, fala, primeiro=k,
+            texto, terminou = modelo.conversar(ctx_modelo, historico_modelo, fala, primeiro=k,
                                                prazo=min(resta, getattr(modelo, "prazo", None) or resta))
         except Exception as erro:  # contexto excedido, pesos ausentes
             trace["motivo"] = "erro: %s" % type(erro).__name__
@@ -608,10 +696,14 @@ def aplicar(bot, fala, ident, resposta, modelo):
         trace["tentativas"] = k + 1
         av = formato().avaliar_saida(caso, texto, terminou)
         juiz = ambiente.julgar(ato, fala, texto, fontes, exigido, nao_sabe=nao_sabe)
+        if achadas:
+            juiz = juiz + trava_fatos.conferir(texto, achadas, fala, aceita_nao_sei=ident in ("fora", "duvida"))
         trace.update(contexto=ctx_modelo, rascunho=texto)
         if av["tudo_ok"] and texto and not juiz:
             trace.update(usada=True, conferida=True,
                          motivo="conferida" if k == 0 else "conferida na tentativa %d" % (k + 1))
+            if achadas:
+                trace["trava"]["passou"] = True
             return ident, texto, trace
         if texto:
             frases.append((texto, terminou, [k2 for k2, v in av.items() if v is False], juiz))
@@ -619,7 +711,7 @@ def aplicar(bot, fala, ident, resposta, modelo):
     if ato == "sim_ou_nao" and getattr(modelo, "formato6", False) and fim - time.monotonic() > 0.5:
         # Nenhuma frase dele respondeu sim ou não: o ambiente oferece os dois começos e ele escolhe um.
         try:
-            texto, terminou = modelo.conversar(ctx_modelo, historico, fala, prazo=fim - time.monotonic(),
+            texto, terminou = modelo.conversar(ctx_modelo, historico_modelo, fala, prazo=fim - time.monotonic(),
                                                comecos=["Sim", "Não"])
         except Exception:
             texto = ""
@@ -634,12 +726,24 @@ def aplicar(bot, fala, ident, resposta, modelo):
     # Decisão do criador (14/10/2026): "eu não quero que tu faça as falas dele, ele quem deve falar do
     # jeito que ele quiser". Se nenhuma frase passou na conferência, vai a primeira dele mesmo assim,
     # marcada como não conferida; o texto de sempre só aparece se ele não disse nada.
-    if frases and (ident.startswith("enciclopedia:") or exigido or nao_sabe):
+    # Com a trava (modelo fatos2), o resultado conferido do CRIVO (conta, verbete, explicação) também só é
+    # trocado por frase conferida: "17 vezes 23 é 39" e "o maior oceano é a Baía de Chesapeake" (régua, 10/12).
+    if getattr(modelo, "trava_fatos", False) and exigir.get("fato"):
+        fiel_por_trava = True
+    if frases and (ident.startswith("enciclopedia:") or exigido or nao_sabe or achadas or fiel_por_trava):
         # A resposta leva "Fonte: Wikipédia", ou é o resultado de uma tarefa (a palavra corrigida): o texto
         # tem que ser fiel. Sem conferência, fica o texto conferido.
         trace.update(usada=False, conferida=False,
                      motivo="fonte: não conferida, fica o texto conferido (" + ", ".join(frases[0][2] + frases[0][3]) + ")")
         return ident, resposta, trace
+    if getattr(modelo, "trava_fatos", False):
+        # Com a trava (modelo fatos2): frase que erra o fato, o nome ou um número não sai, nem marcada como não
+        # conferida ("você sabe como eu me chamo?" → "Sou o CRIVO…", com "Rosângela" na memória). Sai a que só
+        # falhou na forma (não terminou, repetiu).
+        frases = [f for f in frases if not set(f[2]) - FALHAS_DE_FORMA]
+        if not frases:
+            trace.update(usada=False, conferida=False, motivo="trava: errou fato, nome ou número; fica o texto de sempre")
+            return ident, resposta, trace
     # O juiz (ambiente.py): fica a primeira frase dele que não inventa nada; se todas inventam, sai a
     # frase inventada e fica o resto das palavras dele.
     escolhida = next((f for f in frases if not f[3]), None)
@@ -653,6 +757,11 @@ def aplicar(bot, fala, ident, resposta, modelo):
     if escolhida is not None and not escolhida[1] and len(escolhida[0]) < 6:
         # Cortada pelo prazo antes de dizer alguma coisa ("O…"): o texto de sempre diz mais.
         trace.update(usada=False, conferida=False, motivo="cortada pelo prazo: " + repr(escolhida[0]))
+        return ident, resposta, trace
+    if escolhida is not None and os.environ.get("CRIVO_VOZ_SO_CONFERIDA", "").strip().lower() in ("1", "true", "yes", "on"):
+        # Opção em teste (desligada por padrão): frase não conferida não substitui o texto de sempre.
+        trace.update(usada=False, conferida=False, rascunho=escolhida[0],
+                     motivo="não conferida, fica o texto de sempre (" + ", ".join(escolhida[2] + escolhida[3]) + ")")
         return ident, resposta, trace
     if escolhida is not None:
         texto, terminou, falhas, juiz = escolhida
@@ -674,4 +783,4 @@ def status():
                      "npz_sha256": NPZ_SHA256_46M if e46 else NPZ_SHA256,
                      "erros_carregamento": dict(_ERROS_CARREGAMENTO)},
             "pesos_sha256": PESOS_SHA256_46M if e46 else PESOS_SHA256, "tokenizer_sha256": TOKENIZER_SHA256,
-            "decisao": DECISAO_46M if e46 else DECISAO, "decisao_f": DECISAO, "external_ai": False}
+            "decisao": (getattr(m, "decisao", None) or DECISAO_FASE6) if e46 else DECISAO, "decisao_f": DECISAO, "external_ai": False}
