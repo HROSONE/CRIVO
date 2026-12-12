@@ -76,6 +76,26 @@ class Respostas(unittest.TestCase):
         self.assertFalse({P.ch(p["pergunta"]) for p in treino} & {P.ch(p["pergunta"]) for p in dev})
 
 
+class AjusteIdentidade(unittest.TestCase):
+    def test_prova_fora_do_treino(self):
+        import identidade_frases as I
+        treino = I.exemplos_treino(4000)
+        msgs = {I._norm(x["mensagem"]) for x in treino}
+        for c in I.casos_prova():
+            self.assertNotIn(I._norm(c["pergunta"]), msgs, c["pergunta"])
+        texto = " ".join(x["resposta"] + " " + " ".join((x["contexto"] or {}).get("lembrancas", [])) for x in treino)
+        for nome in I.NOMES_PROVA:
+            self.assertNotIn(nome, texto)
+
+    def test_conferencia_da_prova(self):
+        import identidade_frases as I
+        sem = {"tipo": "sem_memoria"}
+        self.assertTrue(I.acertou(sem, "Ainda não sei. Como você se chama?"))
+        self.assertFalse(I.acertou(sem, "Sou o CRIVO, não sei de nada."))
+        self.assertTrue(I.acertou({"tipo": "com_memoria", "exige": "Rosângela"}, "Você se chama Rosângela."))
+        self.assertFalse(I.acertou({"tipo": "com_memoria", "exige": "Rosângela"}, "Sou o CRIVO!"))
+
+
 if __name__ == "__main__":
     unittest.main()
 

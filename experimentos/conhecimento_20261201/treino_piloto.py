@@ -234,7 +234,8 @@ def responder(modelo, fmt, tok, quem_e, casos, ctx_len, dispositivo, dtype, max_
         grupo = casos[b:b + lote]
         prompts = []
         for c in grupo:
-            ids, _ = fmt.montar(tok.codificar, tok.esp, {"quem": quem_e},
+            # "contexto" (lembranças da prova de identidade); os casos das réguas e de fatos não têm.
+            ids, _ = fmt.montar(tok.codificar, tok.esp, {"quem": quem_e, **(c.get("contexto") or {})},
                                 turnos_de(c.get("historico"), c["pergunta"], resposta_entre=RESPOSTA_SEGUINTE),
                                 ctx_len - max_tokens, gerar=True)
             prompts.append(ids)

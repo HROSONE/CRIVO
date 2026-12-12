@@ -112,7 +112,7 @@ def responder_com(ger, fmt, tok, quem_e, ctx_len, lote=16):
     def responder(casos, max_tokens=160):
         prompts = []
         for c in casos:
-            ids, _ = fmt.montar(tok.codificar, tok.esp, {"quem": quem_e},
+            ids, _ = fmt.montar(tok.codificar, tok.esp, {"quem": quem_e, **(c.get("contexto") or {})},
                                 T.turnos_de(c.get("historico"), c["pergunta"], resposta_entre=T.RESPOSTA_SEGUINTE),
                                 ctx_len - max_tokens, gerar=True)
             prompts.append(ids)

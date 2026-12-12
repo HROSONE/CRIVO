@@ -337,3 +337,45 @@ A medida foi no texto cru do modelo, em CPU, com `mistura_pesos.py`. A geração
 - Os fatos caem rápido quando entra v7g: com 30% de v7g, o acerto já vai de 74% para 42%.
 - A identidade não volta. A diferença entre 2 e 3 de 10 é um caso só ("O que você sabe sobre mim…").
 - A mistura 0,7 ganha 2 pontos nas réguas (87 contra 85), mas perde 32 pontos em fatos. Por isso, a fatos2 pura continua no app.
+
+### Ajuste de identidade da fatos2 (12/12/2026): critérios fixados antes de rodar
+
+O criador pediu: "Faz o 1". A fatos2, que está no app, perdeu identidade.
+
+**A prova de identidade** (`identidade_frases.py`): 38 perguntas que nunca entram no treino, com outros jeitos de perguntar e outros nomes. Os três tipos:
+
+- **sem memória**: a pessoa pergunta sobre si e não há nada guardado; ele tem que dizer que não sabe, sem falar de si;
+- **com memória**: o nome ou um relato está nas lembranças, como o chat entrega; ele tem que usá-lo;
+- **sobre si**: ele tem que dizer que é o CRIVO.
+
+**A partida, medida em CPU antes de treinar:**
+
+| | Prova de identidade | Com memória |
+|---|---|---|
+| v7g | 50,0% | 12 de 24 |
+| fatos2 | 15,8% | 0 de 24: sempre responde "Sou o CRIVO…" |
+
+**O ajuste** (`notebooks/ajuste_identidade_300m_colab.ipynb`):
+
+- Parte dos pesos do app.
+- Treina 1 época curta, com lr de 3e-5. Entram:
+  - 4 mil conversas de identidade e memória, escritas em moldes do projeto, sem professor. Nenhuma pergunta de identidade das réguas entra, nem escrita igual;
+  - 6 mil conversas da v7f;
+  - 12 mil perguntas de fatos;
+  - 1.500 casos de "não sei";
+  - as biografias, uma vez.
+- O professor não entra neste ajuste. O que veio dele antes continua nos pesos: 7,5% dos tokens da tentativa 2.
+
+**Critérios. Todos precisam passar.** "Antes" é a fatos2 medida no mesmo caderno:
+
+1. Prova de identidade: pelo menos **50%**, o nível da v7g.
+2. Com memória: pelo menos metade certa.
+3. Fatos novos, com a pergunta do treino e com a pergunta diferente: caem no máximo **3 pontos** cada.
+4. "Não sei" sobre nomes inventados: cai no máximo 3 pontos.
+5. Identidade na régua das 100: pelo menos **3 de 10**, o nível da v7g.
+6. Réguas: pelo menos **32** na das 55 e **48** na das 100.
+
+**Limites:**
+
+- A prova é pequena, 38 casos, e foi escrita pelo mesmo projeto que escreveu o treino. Os jeitos de perguntar e os nomes são outros, mas o estilo é parecido.
+- O treino tem perguntas parecidas com as de identidade das réguas, embora nenhuma igual. A régua de identidade fica menos independente do que era.
