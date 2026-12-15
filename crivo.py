@@ -1312,6 +1312,12 @@ class Crivo:
                 self._memoria().guardar(relato, antigo=True)
             except Exception:
                 pass
+        from conversa_cotidiana import CAMPOS_FATOS, fatos_de_relatos
+        fatos = dict(fatos_de_relatos(memoria.get("relatos", [])))
+        fatos.update(memoria.get("fatos", {}))
+        for campo in CAMPOS_FATOS:
+            if fatos.get(campo) and not dados.get(campo):
+                dados[campo] = fatos[campo]
         self.estado_conversa.carregar(memoria)
         self.memoria_anterior = bool(memoria.get("nome") or memoria.get("temas") or memoria.get("nomes"))
 
@@ -1326,6 +1332,10 @@ class Crivo:
             if frase not in vistos and len(frase) <= 300:
                 vistos.append(frase)
         saida["relatos"] = vistos[-8:]
+        from conversa_cotidiana import CAMPOS_FATOS
+        fatos = {c: dados[c] for c in CAMPOS_FATOS if isinstance(dados.get(c), str) and 0 < len(dados[c]) <= 60}
+        if fatos:
+            saida["fatos"] = fatos
         temas = {}
         for t in self.perfil.temas:  # o mais recente de cada assunto
             if t[1] and t[1] != "isso" and len(t[1]) <= 40:

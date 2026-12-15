@@ -74,3 +74,47 @@ class FatosDaPessoa(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FatosEntreConversas(unittest.TestCase):
+    """Com "Lembrar de mim" ligado, o que a pessoa conta de si volta na conversa seguinte."""
+
+    def _memoria_depois(self, *falas):
+        h, m = [], {}
+        for fala in falas:
+            r = responder_web({"message": fala, "history": h, "memory": m})
+            h.append(fala)
+            m = r["memory"]
+        return m
+
+    def _nova(self, pergunta, memoria):
+        r = responder_web({"message": pergunta, "history": [], "memory": memoria})
+        return r["id"], r["response"]
+
+    def test_volta_na_conversa_seguinte(self):
+        m = self._memoria_depois("oi", "eu trabalho como padeira", "eu torço pro Vitória", "tenho 37 anos")
+        self.assertEqual(m["fatos"], {"trabalho": "padeira", "time": "Vitória", "idade": "37 anos"})
+        for pergunta, esperado in (("qual é o meu trabalho?", "padeira"), ("qual é o meu time?", "Vitória"),
+                                   ("quantos anos eu tenho?", "37 anos")):
+            with self.subTest(pergunta=pergunta):
+                ident, resposta = self._nova(pergunta, m)
+                self.assertEqual(ident, "conversa:memoria")
+                self.assertIn(esperado, resposta)
+
+    def test_memoria_antiga_so_com_relatos(self):
+        ident, resposta = self._nova("qual é o meu trabalho?", {"relatos": ["eu trabalho como motorista"]})
+        self.assertIn("motorista", resposta)
+
+    def test_sem_memoria_nao_inventa(self):
+        self.assertIn("ainda não me contou", self._nova("qual é o meu trabalho?", {})[1])
+
+    def test_o_que_sabe_de_mim(self):
+        m = {"nome": "Rui", "fatos": {"trabalho": "pedreiro"}}
+        self.assertIn("Rui, trabalha como pedreiro", self._nova("o que você sabe de mim?", m)[1])
+        self.assertIn("Ainda não te conheço", self._nova("o que você sabe sobre mim?", {})[1])
+
+    def test_memoria_forjada_recusada(self):
+        for ruim in ({"fatos": {"senha": "x"}}, {"fatos": {"trabalho": "x" * 61}}, {"fatos": ["padeiro"]}):
+            with self.subTest(ruim=ruim):
+                with self.assertRaises(Exception):
+                    responder_web({"message": "oi", "history": [], "memory": ruim})
