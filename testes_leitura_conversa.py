@@ -103,3 +103,53 @@ class TestReescrever(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPessoa(unittest.TestCase):
+    """A conversa do criador no app: "Me conhece?" → "Henrique" → "Eu falei meu nome…"."""
+
+    def setUp(self):
+        from crivo import Crivo
+        self.bot = Crivo()
+
+    def falar(self, *falas):
+        r = None
+        for f in falas:
+            r = self.bot.responder(f)
+        return r
+
+    def test_nome_solto_depois_do_pedido(self):
+        ident, resp = self.falar("me conhece?", "Henrique")
+        self.assertEqual(ident, "leitura:apresentou")
+        self.assertIn("Henrique", resp)
+        ident, resp = self.falar("me conhece?")
+        self.assertIn("Henrique", resp)
+
+    def test_nome_solto_um_turno_depois(self):
+        ident, resp = self.falar("me conhece?", "O que?", "Henrique")
+        self.assertEqual(ident, "leitura:apresentou")
+
+    def test_falei_meu_nome(self):
+        ident, resp = self.falar("Meu nome é Carla", "eu já te disse meu nome")
+        self.assertEqual(ident, "leitura:falei_nome")
+        self.assertIn("Carla", resp)
+        ident, resp = self.falar("eu falei meu nome e você errou")
+        self.assertIn("Carla", resp)
+
+    def test_sem_nome_pergunta(self):
+        ident, resp = self.falar("eu falei meu nome e você não guardou")
+        self.assertIn("Qual é o seu nome", resp)
+
+    def test_palavra_comum_nao_vira_nome(self):
+        import ambiente
+        f = ambiente.Fio()
+        f.observar(self.bot, "me conhece?", "x", "Ainda não te conheço. Como você se chama?")
+        for fala in ("Cansado", "bem", "Oi", "tô cansado"):
+            self.assertEqual(ambiente.completar(f, fala), fala)
+        self.assertEqual(ambiente.completar(f, "henrique"), "Meu nome é Henrique")
+
+    def test_sem_pedido_nao_vira_nome(self):
+        import ambiente
+        f = ambiente.Fio()
+        f.observar(self.bot, "oi", "x", "Oi! Como foi seu dia?")
+        self.assertEqual(ambiente.completar(f, "Brasil"), "Brasil")

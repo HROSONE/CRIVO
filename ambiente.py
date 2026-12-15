@@ -38,6 +38,8 @@ class Fio:
         self.tarefa = None            # {"tipo": "correcao", "original", "corrigido", "trocadas"}
         self.ato = None               # o ato do turno corrente
         self.exigido = None           # o que a resposta do turno tem que dizer (a palavra corrigida)
+        self.turnos_pedido_nome = None  # turnos desde que o CRIVO pediu o nome (None: não pediu)
+        self.nome_completado = None   # o nome que a pessoa mandou sozinho, neste turno
 
     def observar(self, bot, fala, ident, resposta):
         """Depois de cada turno: guarda a pergunta que o CRIVO deixou e a tarefa que ele fez."""
@@ -52,6 +54,10 @@ class Fio:
             self.idade_pergunta += 1
             if self.idade_pergunta > 1:
                 self.ultima_pergunta = None
+        if _PEDIU_NOME.search(normalizar(resposta)):
+            self.turnos_pedido_nome = 0
+        elif self.turnos_pedido_nome is not None:
+            self.turnos_pedido_nome = self.turnos_pedido_nome + 1 if self.turnos_pedido_nome < 2 else None
         self.anterior = resposta
         self.fala_anterior = fala
         self.ident_anterior = ident
@@ -139,6 +145,10 @@ def completar(fio, fala):
     if m and anterior and de_fora and _PERGUNTA_O_QUE.match(normalizar(anterior)) and len(m.group("x").split()) <= 4:
         quem = normalizar(anterior).startswith("quem")
         return ("Quem é %s?" if quem else "O que é %s?") % m.group("x").strip()
+    nome = _nome_solto(fio, fala)
+    fio.nome_completado = nome
+    if nome:
+        return "Meu nome é %s" % nome
     if not fio.ultima_pergunta or fio.idade_pergunta:
         return fala
     pergunta = normalizar(fio.ultima_pergunta)
@@ -148,6 +158,40 @@ def completar(fio, fala):
         if m:
             return "Meu nome é %s" % m.group(1)
     return fala
+
+
+# O CRIVO perguntou da pessoa ("Como você se chama?", "Não tenho nada guardado sobre você. Me conta um pouco?")
+# e ela respondeu só um nome: "Henrique". Pede o nome com todas as letras → aceita minúscula também.
+_PEDIU_NOME = re.compile(r"\b(?:como (?:voce )?se chama|qual (?:e )?(?:o )?seu nome|como (?:eu )?(?:te|posso te) chamo|"
+                         r"e o seu\?|e voce,? quem e\b)")
+_PEDIU_SOBRE_VOCE = re.compile(r"\b(?:nada guardado sobre voce|ainda nao (?:te conheco|sei quem voce e)|"
+                               r"me conta (?:um pouco )?(?:de|sobre) voce|voce (?:ainda )?nao me (?:falou|disse) (?:seu nome)?)")
+_NOME_SOLTO = re.compile(r"^([A-Za-zÀ-ÿ][a-zà-ÿ'-]{1,20})(?:\s+([A-ZÀ-Ý][a-zà-ÿ'-]{1,20}))?\s*[.!]?$")
+# Respostas de uma palavra que não são nome, mesmo com maiúscula no começo.
+_NAO_NOME = set("""oi ola ole opa eai salve sim nao ne obrigado obrigada valeu vlw nada tudo bem mal ok okay beleza blz legal
+certo claro talvez nossa entao voce eu que oque como porque pq quem qual onde quando haha kkk kkkk rs ue hein hum hmm
+cansado cansada triste feliz otimo otima normal tranquilo tranquila trabalho estudo escola faculdade casa familia
+ninguem alguem nenhum isso aquilo esse essa sei pode bom boa ruim pessimo serio verdade mentira desculpa desculpe
+oxe vixe aff pois tchau ate depois agora hoje ontem amanha sempre nunca muito pouco mais menos ja ainda""".split())
+
+
+def _nome_solto(fio, fala):
+    anterior = normalizar(getattr(fio, "anterior", None) or "")
+    if not anterior or not isinstance(fala, str):
+        return None
+    # O pedido do nome feito até dois turnos antes ainda vale ("Como você se chama?" → "O que?" → "Henrique").
+    explicito = getattr(fio, "turnos_pedido_nome", None) is not None
+    if not (explicito or _PEDIU_SOBRE_VOCE.search(anterior)):
+        return None
+    m = _NOME_SOLTO.match(fala.strip())
+    if not m:
+        return None
+    palavras = [w for w in m.groups() if w]
+    if any(normalizar(w) in _NAO_NOME for w in palavras):
+        return None
+    if not palavras[0][0].isupper() and not (explicito and len(palavras) == 1):
+        return None
+    return " ".join(w[:1].upper() + w[1:] for w in palavras)
 
 
 def _sem_aspas(texto):

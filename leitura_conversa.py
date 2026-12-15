@@ -598,9 +598,54 @@ def ler(falas, fala):
     return None
 
 
+# --- a pessoa: "me conhece?", "eu já falei meu nome" ----------------------------------------------
+
+_ME_CONHECE = re.compile(r"^(?:e |mas )?(?:voce |vc )?(?:ja )?(?:me conhece|sabe quem (?:eu )?sou|lembra de mim|"
+                         r"se lembra de mim|lembra quem (?:eu )?sou)\s*\??$")
+_FALEI_NOME = re.compile(r"\b(?:ja )?(?:te |lhe )?(?:falei|disse|contei|falei pra voce|disse pra voce) (?:o )?meu nome\b|"
+                         r"\bmeu nome (?:eu )?(?:ja )?(?:te )?(?:falei|disse)\b")
+_DIZ_O_NOME = re.compile(r"\b(?:meu nome (?:é|e)|me chamo|pode me chamar de)\s+[A-ZÀ-Ý]")
+
+
+def _nome_da_pessoa(bot):
+    try:
+        nome = bot.conversacao.dialogo.dados.get("nome")
+    except AttributeError:
+        return None
+    return nome.strip() if isinstance(nome, str) and 0 < len(nome.strip()) <= 40 else None
+
+
+def sobre_a_pessoa(bot, fala):
+    """(tipo, resposta, exigido) para "me conhece?" e "eu já falei meu nome", com o nome guardado; ou None."""
+    if not isinstance(fala, str):
+        return None
+    fio = getattr(bot, "fio", None)
+    solto = getattr(fio, "nome_completado", None)
+    if solto and fala == "Meu nome é %s" % solto:
+        # Ela mandou só o nome depois de o CRIVO perguntar: fica guardado e ele cumprimenta.
+        try:
+            bot.conversacao.dialogo.dados["nome"] = solto
+        except AttributeError:
+            pass
+        return "apresentou", "Prazer, %s! Vou lembrar do seu nome." % solto, solto
+    if _DIZ_O_NOME.search(fala):
+        return None
+    p = _plano(fala).strip().rstrip("!.")
+    nome = _nome_da_pessoa(bot)
+    if _ME_CONHECE.match(p):
+        if nome:
+            return "me_conhece", "Sei que você se chama %s. Me conta mais de você?" % nome, nome
+        return "me_conhece", "Ainda não te conheço. Como você se chama?", "Como você se chama"
+    if _FALEI_NOME.search(p):
+        if nome:
+            return "falei_nome", "Desculpa, %s. Seu nome eu guardei: %s." % (nome, nome), nome
+        return "falei_nome", "Desculpa, não peguei. Qual é o seu nome?", "Qual é o seu nome"
+    return None
+
+
 def responder(bot, fala):
     """(ident, resposta) para o ambiente (ambiente.retomar), com o trecho exigido no fio; ou None."""
-    r = ler(anteriores(bot), fala)
+    r = sobre_a_pessoa(bot, fala) or ler(anteriores(bot), fala)
     if r is None:
         return None
     tipo, resposta, exigido = r
