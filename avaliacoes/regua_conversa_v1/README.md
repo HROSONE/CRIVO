@@ -75,3 +75,15 @@ Chat completo, mesmo modelo (identidade_300m), mesma máquina, código de antes 
 - As regras cobrem as formas de falar que foram escritas.
 - Uma frase fora delas cai no chat de antes.
 - Os casos foram escritos no projeto, não por usuários reais.
+
+**Ajuste depois dos testes:**
+- O nome dito por inteiro e "qual é o nome do meu gato?" voltaram para a memória de nomes (`memoria_nomes.py`). Com isso, 4 testes que tinham quebrado voltaram a passar.
+- O juiz do modelo passou a barrar "Você se chama Thor" quando a pergunta é o nome do cachorro.
+- Medido de novo: conversa 31, reserva 30.
+
+**Testes:** fora as duas baterias de composição, que são lentas e não rodaram, passam os mesmos testes de antes. As 6 falhas que sobram já falhavam no código de antes:
+- `testes_ampliacao` (1)
+- `testes_bateria` (2)
+- `testes_contato_contextual` (1)
+- `testes_modelo_de_si` (1)
+- `testes_saudacoes_compostas` (1)
