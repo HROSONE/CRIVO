@@ -111,16 +111,24 @@ def main(tmp, saida):
             for v, _ in vals:
                 if isinstance(v, str) and v[:1] == "Q" and v[1:].isdigit():
                     precisa.add(v)
+    # Nomes: pt, depois pt-br, depois "mul". Desde 2024 o Wikidata guarda o nome de muita gente famosa só em
+    # "mul" (multilíngue): só com pt, Albert Einstein, Shakespeare, Da Vinci e Darwin ficavam sem nome e de fora
+    # (achado na conversa de 15/12/2026). Descrições: pt, depois pt-br.
     rot = {}
-    for nome in ("labels", "descriptions"):
-        arq = baixar(HF + f"wikidata-{nome}/resolve/main/pt/part-0-of-1.parquet", tmp / f"{nome}.parquet")
-        t = pq.read_table(arq)
-        print("colunas", nome, t.column_names, flush=True)
-        cid = "id" if "id" in t.column_names else t.column_names[0]
-        cval = "value" if "value" in t.column_names else t.column_names[-1]
-        t = t.filter(pc.is_in(t[cid], value_set=pa.array(list(precisa))))
-        rot[nome] = dict(zip(t.column(cid).to_pylist(), t.column(cval).to_pylist()))
-        os.remove(arq)
+    for nome, idiomas in (("labels", ("pt", "pt-br", "mul")), ("descriptions", ("pt", "pt-br"))):
+        rot[nome] = {}
+        for idioma in idiomas:
+            arq = baixar(HF + f"wikidata-{nome}/resolve/main/{idioma}/part-0-of-1.parquet", tmp / f"{nome}.parquet")
+            t = pq.read_table(arq)
+            print("colunas", nome, idioma, t.column_names, flush=True)
+            cid = "id" if "id" in t.column_names else t.column_names[0]
+            cval = "value" if "value" in t.column_names else t.column_names[-1]
+            t = t.filter(pc.is_in(t[cid], value_set=pa.array(list(precisa))))
+            antes = len(rot[nome])
+            for q, v in zip(t.column(cid).to_pylist(), t.column(cval).to_pylist()):
+                rot[nome].setdefault(q, v)
+            print(f"  {nome} {idioma}: +{len(rot[nome]) - antes}", flush=True)
+            os.remove(arq)
 
     entidades = []
     for q, classe in alvo.items():

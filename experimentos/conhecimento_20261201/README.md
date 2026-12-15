@@ -379,3 +379,14 @@ O criador pediu: "Faz o 1". A fatos2, que está no app, perdeu identidade.
 
 - A prova é pequena, 38 casos, e foi escrita pelo mesmo projeto que escreveu o treino. Os jeitos de perguntar e os nomes são outros, mas o estilo é parecido.
 - O treino tem perguntas parecidas com as de identidade das réguas, embora nenhuma igual. A régua de identidade fica menos independente do que era.
+
+## Conversa exploratória com o app (fatos2 + trava), 15/12/2026
+
+Duas conversas longas no chat completo, em CPU. Não é régua: são observações para orientar o próximo treino.
+
+- Vai bem: conversa social e de apoio, piadas, despedidas, fatos sobre entidades aprendidas ("Frida Kahlo nasceu em Coyoacán") e "não conheço" para pessoas fora da lista.
+- O modelo falha e a trava segura: nome da pessoa guardado na memória (o texto conferido do chat é que sai).
+- O modelo falha e sai mesmo assim: frases prontas fora de lugar ("me dá uma dica pra estudar" → "Não, ainda não…"), confusão de pronome ("ele tem 5 anos" → "Sou bem novinho!"), assunto vazando ("o que vem depois de segunda-feira?").
+- O roteador perde o fio nas perguntas de continuação: "e ele engole luz?" depois de buraco negro cai na ficha do disjuntor (gatilho "a luz da casa caiu"); "quantos anos ele tem?" sobre o cachorro cai em solstício.
+- Bug corrigido: a conferência de números aceitava "18" porque "18" aparecia dentro de outro número. Agora o número precisa estar inteiro no contexto (`conversa_v3d.avaliar`).
+- Lacuna nos dados: Einstein, Shakespeare, Da Vinci, Darwin e Michael Jackson ficaram fora da extração porque o Wikidata guarda o nome deles só no idioma "mul". `buscar_wikidata.py` agora usa pt → pt-br → mul. O modelo atual não aprendeu essas pessoas; vale para o próximo treino de fatos.

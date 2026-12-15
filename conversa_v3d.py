@@ -602,6 +602,29 @@ def contexto_do_turno(bot, fala, ident, resposta):
 FALHAS_DE_FORMA = {"terminou", "sem_repeticao", "tudo_ok"}
 
 
+_NUMERO = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)?(?![\d])")
+
+
+def avaliar(caso, texto, terminou):
+    """formato_fase5.avaliar_saida, com o número conferido inteiro: lá "18" passava por estar dentro de "180"
+    ("sobram 12. Sobraram 18", depois de "12 × 15 = 180"; conversa de 15/12/2026). O formato tem SHA fixo do
+    treino, então a correção fica aqui."""
+    fmt = formato()
+    av = fmt.avaliar_saida(caso, texto, terminou)
+    fonte = " ".join([fmt.serializar_contexto(caso.get("contexto") or {}), caso.get("mensagem", "")]
+                     + list(caso.get("historico", ())))
+    resto = texto
+    for f in (caso.get("contexto") or {}).get("fatos") or []:
+        resto = resto.replace(f, " ")
+    tem = set(_NUMERO.findall(fonte))
+    novos = [n for n in _NUMERO.findall(resto) if n not in tem and n not in fmt.NUMEROS_PERMITIDOS]
+    if novos and av.get("sem_numero_inventado"):
+        av["sem_numero_inventado"] = False
+        av["inventados"] = (av.get("inventados") or []) + novos[:5]
+        av["tudo_ok"] = False
+    return av
+
+
 def aplicar(bot, fala, ident, resposta, modelo):
     """(ident, resposta, trace). Sem modelo, fora da conversa ou reprovada: o texto de sempre."""
     trace = {"ligada": modelo is not None, "usada": False, "motivo": None,
@@ -694,7 +717,7 @@ def aplicar(bot, fala, ident, resposta, modelo):
             trace["motivo"] = "erro: %s" % type(erro).__name__
             return ident, resposta, trace
         trace["tentativas"] = k + 1
-        av = formato().avaliar_saida(caso, texto, terminou)
+        av = avaliar(caso, texto, terminou)
         juiz = ambiente.julgar(ato, fala, texto, fontes, exigido, nao_sabe=nao_sabe)
         if achadas:
             juiz = juiz + trava_fatos.conferir(texto, achadas, fala, aceita_nao_sei=ident in ("fora", "duvida"))
@@ -717,7 +740,7 @@ def aplicar(bot, fala, ident, resposta, modelo):
             texto = ""
         if texto:
             trace["tentativas"] += 1
-            av = formato().avaliar_saida(caso, texto, terminou)
+            av = avaliar(caso, texto, terminou)
             juiz = ambiente.julgar(ato, fala, texto, fontes, exigido, nao_sabe=nao_sabe)
             if av["tudo_ok"] and not juiz:
                 trace.update(usada=True, conferida=True, rascunho=texto, motivo="conferida com o começo do ambiente")
