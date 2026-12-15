@@ -13,6 +13,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import random
 import sys
 import time
@@ -181,7 +182,9 @@ def perda_media(modelo, exemplos_, ctx_len, fim, dispositivo, dtype, lote=16):
 
 
 def treinar(modelo, exemplos_, ctx_len, fim, dispositivo, dtype, epocas=3, lote=32, micro=8, lr=5e-5, lr_min=5e-6,
-            aquecimento=30, log=print, max_minutos=None):
+            aquecimento=30, log=print, max_minutos=None, checkpoint=None, a_cada=75):
+    """checkpoint: arquivo (no Drive) onde o modelo é salvo a cada `a_cada` passos. Se a sessão do Colab cair,
+    rodar de novo continua do último salvo (o otimizador recomeça, com 10 passos de aquecimento)."""
     rng = np.random.default_rng(SEED)
     blocos = [empacotar(exemplos_, ctx_len, fim, rng) for _ in range(epocas)]
     seqs = np.concatenate([b[0] for b in blocos])
@@ -195,10 +198,21 @@ def treinar(modelo, exemplos_, ctx_len, fim, dispositivo, dtype, epocas=3, lote=
         lr_min + 0.5 * (lr - lr_min) * (1 + math.cos(math.pi * (p - aquecimento) / max(1, passos - aquecimento)))
     log(f"treino: {len(exemplos_)} exemplos, {len(seqs)} sequências em {epocas} épocas, {passos} passos de {lote}")
     t0, hist = time.time(), []
+    marca = [int(len(seqs)), int(seqs[:4].sum()), int(seqs[-4:].sum())]   # os mesmos dados, na mesma ordem
+    inicio, reaquecer = 0, None
+    if checkpoint is not None and os.path.isfile(checkpoint):
+        salvo = torch.load(checkpoint, map_location="cpu")
+        if salvo.get("marca") == marca:
+            modelo.load_state_dict(salvo["modelo"])
+            inicio, hist, reaquecer = salvo["passo"], list(salvo["hist"]), salvo["passo"]
+            log(f"  continuando do passo {inicio} (salvo antes da sessão cair)")
+        else:
+            log("  checkpoint de outros dados: ignorado")
     modelo.train()
-    for passo in range(passos):
+    passo = inicio - 1
+    for passo in range(inicio, passos):
         for g in otim.param_groups:
-            g["lr"] = taxa(passo)
+            g["lr"] = taxa(passo) * (min(1.0, (passo - reaquecer + 1) / 10) if reaquecer is not None else 1.0)
         otim.zero_grad(set_to_none=True)
         tot, ntok = 0.0, 0
         fatias = [(i, min(i + micro, (passo + 1) * lote)) for i in range(passo * lote, (passo + 1) * lote, micro)]
@@ -215,6 +229,12 @@ def treinar(modelo, exemplos_, ctx_len, fim, dispositivo, dtype, epocas=3, lote=
         if passo % 25 == 0 or passo == passos - 1:
             log(f"  passo {passo + 1}/{passos} | perda {np.mean(hist[-25:]):.3f} | lr {taxa(passo):.1e} | "
                 f"{(time.time() - t0) / 60:.1f} min")
+        if checkpoint is not None and (passo + 1) % a_cada == 0 and passo + 1 < passos:
+            tmp = str(checkpoint) + ".tmp"
+            torch.save({"marca": marca, "passo": passo + 1, "hist": hist,
+                        "modelo": {k: v.detach().cpu() for k, v in modelo.state_dict().items()}}, tmp)
+            os.replace(tmp, checkpoint)
+            log(f"  salvo no passo {passo + 1}")
         if max_minutos and (time.time() - t0) / 60 > max_minutos:
             log(f"  parou no limite de {max_minutos} minutos")
             break
