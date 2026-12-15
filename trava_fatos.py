@@ -69,8 +69,41 @@ def entidade(fala):
                 nome = len(originais) == len(palavras) and i > 0 and originais[i][:1].isupper()
                 achadas = [e for e in achadas if not e.get("m") or nome]
             if achadas:
-                return achadas
+                return _pessoa_pelo_sobrenome(" ".join(palavras[i:i + tam]), achadas, fala)
     return None
+
+
+_SOBRENOMES = None
+
+
+def _pessoa_pelo_sobrenome(chave, achadas, fala):
+    """"Onde Santos Dumont nasceu?": o nome curto é a cidade mineira, mas nascer e morrer são de pessoa.
+    Se nenhuma entidade achada tem o fato pedido e uma só pessoa aprendida termina com esse nome
+    (duas palavras ou mais), vale a pessoa."""
+    global _SOBRENOMES
+    pedidas = [c for c in chaves_perguntadas(fala) if c.startswith(("nascimento", "morte"))]
+    if not pedidas or len(chave.split()) < 2 or any(set(pedidas) & set(e.get("f", {})) for e in achadas):
+        return achadas
+    if _SOBRENOMES is None:
+        _SOBRENOMES = {}
+        for nome, ents in indice().items():
+            partes = nome.split()
+            for e in ents:
+                if e.get("c") == "pessoa":
+                    for k in range(1, len(partes) - 1):
+                        _SOBRENOMES.setdefault(" ".join(partes[k:]), []).append(e)
+    pessoas = {e["q"]: e for e in _SOBRENOMES.get(chave, [])}
+    # "chave": o nome curto da pergunta, para a pergunta ao modelo levar o nome com que ele aprendeu.
+    return [dict(next(iter(pessoas.values())), chave=chave)] if len(pessoas) == 1 else achadas
+
+
+def com_nome_aprendido(fala, achadas):
+    """"onde Santos Dumont nasceu?" → "onde Alberto Santos Dumont nasceu?": o modelo aprendeu o nome inteiro."""
+    chave = achadas[0].get("chave") if achadas else None
+    if not chave:
+        return fala
+    padrao = r"(?<![\w])" + r"[\W_]+".join(re.escape(p) for p in chave.split()) + r"(?![\w])"
+    return re.sub(padrao, achadas[0]["n"], fala, count=1, flags=re.IGNORECASE)
 
 
 def chaves_perguntadas(fala):
@@ -116,7 +149,15 @@ def conferir(resposta, achadas, fala, aceita_nao_sei=True):
         valores = [v for k, vs in e["f"].items() if not pedidas or any(k.startswith(p) for p in pedidas) for v in vs]
         if not valores and pedidas:
             continue   # a lista não tem o fato pedido desta entidade
-        if any(_tem(resposta, v) for v in valores):
+        # O nome dele não conta como fato: "Alberto Santos Dumont nasceu em Guarujá" passava porque ele
+        # nasceu na cidade de Santos Dumont (conversa exploratória de 15/12/2026). Sai a primeira menção.
+        sem_nome = " " + normalizar(resposta) + " "
+        for nome in (e["n"], e.get("chave") or ""):
+            alvo = " " + normalizar(nome) + " "
+            if nome and alvo in sem_nome:
+                sem_nome = sem_nome.replace(alvo, " ", 1)
+                break
+        if any(_tem(sem_nome, v) for v in valores):
             return []
     if pedidas and not any(any(k.startswith(p) for p in pedidas) for e in achadas for k in e["f"]):
         return ["trava:fato_fora_da_lista"]

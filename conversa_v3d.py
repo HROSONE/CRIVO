@@ -498,6 +498,9 @@ def lembrancas_de(bot):
         out.append("%s %s se chama %s" % ("minha" if _FEMININOS.search(rel.split()[-1]) else "meu", rel, nome))
     for campo in ("relatos", "objetivos", "preferencias", "restricoes"):
         out += [str(x) for x in (mem.get(campo) or [])]
+    refs = getattr(bot, "referentes", None)
+    if refs is not None:
+        out += refs.lembrancas()   # "o Thor tem 5 anos" (referente_pessoal.py)
     vistos, limpo = set(), []
     for x in out:
         x = " ".join(x.split())[:150]
@@ -625,6 +628,32 @@ def avaliar(caso, texto, terminou):
     return av
 
 
+_EMERGENCIA = re.compile(r"\b(?:188|190|192|193|cvv|samu|emergencia|pronto.socorro)\b")
+_TERCEIRA = re.compile(r"\s*(?:e |mas |ah )?(?:ele|ela|eles|elas)\b")
+_DE_SI = re.compile(r"\s*(?:(?:eu )?sou|(?:eu )?(?:to|estou)|eu)\b")
+
+
+_PRIMEIRA = re.compile(r"\b(?:sou|eu|meu|minha|meus|minhas|comigo|mim|ia)\b")
+
+
+def absurdos(ident, fala, texto, referente=False):
+    """Frases do modelo que nunca vão, nem como não conferidas (conversa exploratória de 15/12/2026)."""
+    from composicao_textual import normalizar
+    n, f = normalizar(texto or ""), normalizar(fala or "")
+    out = []
+    if _EMERGENCIA.search(n) and not str(ident).startswith("crise"):
+        # "e ele engole luz?" (buraco negro) → "Isso é emergência: liga 192". Emergência é só do crise.py.
+        out.append("emergencia_fora_do_crise")
+    if "=" in (texto or "") and "=" not in (fala or "") and not re.search(r"\d", fala or ""):
+        out.append("simbolo_estranho")   # "minha irmã se chama Ana" → "Ana = Ana."
+    if "?" not in (fala or "") and _TERCEIRA.match(f) and _DE_SI.match(n):
+        out.append("fala_de_si")         # "ele tem 5 anos" (o cachorro) → "Sou bem novinho!"
+    elif referente and _PRIMEIRA.search(n):
+        # A pessoa contou de alguém dela: "Ana é uma das minhas irmã", "Idade de IA é estranho… sou jovem".
+        out.append("fala_de_si")
+    return out
+
+
 def aplicar(bot, fala, ident, resposta, modelo):
     """(ident, resposta, trace). Sem modelo, fora da conversa ou reprovada: o texto de sempre."""
     trace = {"ligada": modelo is not None, "usada": False, "motivo": None,
@@ -640,14 +669,18 @@ def aplicar(bot, fala, ident, resposta, modelo):
         return ident, resposta, trace
     # Trava dos fatos (trava_fatos.py): pergunta sobre uma entidade que o modelo aprendeu. Ele responde como no
     # treino (só "quem" no contexto), e a resposta só passa se a lista conferir; sem isso, fica o texto de sempre.
-    achadas = None
+    achadas, fala_fato = None, fala
     fiel_por_trava = False
     if getattr(modelo, "trava_fatos", False) and not ident.startswith("crise"):
         import trava_fatos
-        achadas = trava_fatos.entidade(fala)
+        # "Onde ele nasceu?" depois de Santos Dumont: a trava lê a pergunta com o assunto no lugar do pronome.
+        fala_fato = getattr(bot, "fala_resolvida", None) or fala
+        achadas = trava_fatos.entidade(fala_fato)
+        if achadas:
+            fala_fato = trava_fatos.com_nome_aprendido(fala_fato, achadas)
         if achadas and ident not in ("fora", "duvida") and (
-                ident.startswith(("conhecimento:", "enciclopedia:")) or not trava_fatos.chaves_perguntadas(fala)
-                or not trava_fatos.conferir(resposta, achadas, fala, aceita_nao_sei=False)):
+                ident.startswith(("conhecimento:", "enciclopedia:")) or not trava_fatos.chaves_perguntadas(fala_fato)
+                or not trava_fatos.conferir(resposta, achadas, fala_fato, aceita_nao_sei=False)):
             # O CRIVO já tem a resposta conferida ("Onde nasceu Machado de Assis?"): a frase do modelo só a
             # substitui se passar na conferência; frase não conferida sobre fato não vai ("nasceu em o Rio Grande").
             # Só a pergunta por um fato certo (ano, lugar) que o texto de sempre não traz vai para o modelo.
@@ -699,7 +732,7 @@ def aplicar(bot, fala, ident, resposta, modelo):
     historico_modelo = historico
     if achadas:
         ctx_modelo = {"quem": QUEM}
-        caso = {"contexto": {}, "mensagem": " ".join([fala, trava_fatos.fontes(achadas), QUEM]),
+        caso = {"contexto": {}, "mensagem": " ".join([fala_fato, trava_fatos.fontes(achadas), QUEM]),
                 "historico": historico, "exigir": {}}
         historico_modelo = []   # como no treino: a pergunta sozinha
         nao_sabe = False
@@ -711,7 +744,7 @@ def aplicar(bot, fala, ident, resposta, modelo):
         if resta <= 0.5:
             break
         try:
-            texto, terminou = modelo.conversar(ctx_modelo, historico_modelo, fala, primeiro=k,
+            texto, terminou = modelo.conversar(ctx_modelo, historico_modelo, fala_fato if achadas else fala, primeiro=k,
                                                prazo=min(resta, getattr(modelo, "prazo", None) or resta))
         except Exception as erro:  # contexto excedido, pesos ausentes
             trace["motivo"] = "erro: %s" % type(erro).__name__
@@ -719,8 +752,10 @@ def aplicar(bot, fala, ident, resposta, modelo):
         trace["tentativas"] = k + 1
         av = avaliar(caso, texto, terminou)
         juiz = ambiente.julgar(ato, fala, texto, fontes, exigido, nao_sabe=nao_sabe)
+        absurdo = absurdos(ident, fala, texto, getattr(bot, "turno_referente", False))
+        juiz = juiz + absurdo
         if achadas:
-            juiz = juiz + trava_fatos.conferir(texto, achadas, fala, aceita_nao_sei=ident in ("fora", "duvida"))
+            juiz = juiz + trava_fatos.conferir(texto, achadas, fala_fato, aceita_nao_sei=ident in ("fora", "duvida"))
         trace.update(contexto=ctx_modelo, rascunho=texto)
         if av["tudo_ok"] and texto and not juiz:
             trace.update(usada=True, conferida=True,
@@ -728,7 +763,7 @@ def aplicar(bot, fala, ident, resposta, modelo):
             if achadas:
                 trace["trava"]["passou"] = True
             return ident, texto, trace
-        if texto:
+        if texto and not absurdo:   # frase absurda não sai nem como não conferida
             frases.append((texto, terminou, [k2 for k2, v in av.items() if v is False], juiz))
         trace["motivo"] = "reprovada: " + ", ".join(frases[-1][2] + frases[-1][3] if frases else ["vazia"])
     if ato == "sim_ou_nao" and getattr(modelo, "formato6", False) and fim - time.monotonic() > 0.5:
@@ -741,11 +776,12 @@ def aplicar(bot, fala, ident, resposta, modelo):
         if texto:
             trace["tentativas"] += 1
             av = avaliar(caso, texto, terminou)
-            juiz = ambiente.julgar(ato, fala, texto, fontes, exigido, nao_sabe=nao_sabe)
+            juiz = ambiente.julgar(ato, fala, texto, fontes, exigido, nao_sabe=nao_sabe) + absurdos(ident, fala, texto, getattr(bot, "turno_referente", False))
             if av["tudo_ok"] and not juiz:
                 trace.update(usada=True, conferida=True, rascunho=texto, motivo="conferida com o começo do ambiente")
                 return ident, texto, trace
-            frases.insert(0, (texto, terminou, [k2 for k2, v in av.items() if v is False], juiz))
+            if not absurdos(ident, fala, texto, getattr(bot, "turno_referente", False)):
+                frases.insert(0, (texto, terminou, [k2 for k2, v in av.items() if v is False], juiz))
     # Decisão do criador (14/10/2026): "eu não quero que tu faça as falas dele, ele quem deve falar do
     # jeito que ele quiser". Se nenhuma frase passou na conferência, vai a primeira dele mesmo assim,
     # marcada como não conferida; o texto de sempre só aparece se ele não disse nada.

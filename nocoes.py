@@ -67,6 +67,10 @@ def pergunta_para(nocao, texto):
     geral = nocao.get("pergunta_geral")
     if geral and not evento_passado(texto):
         return geral
+    # "Meu cachorro se chama Thor" já disse o nome: perguntar "Qual o nome dele?" ignora a pessoa.
+    if re.search(r"\bnome\b", normalizar(nocao["pergunta"])) and re.search(
+            r"\b(?:se chama|chama|nome)\b", normalizar(texto)):
+        return "Me conta mais?"
     return nocao["pergunta"]
 
 

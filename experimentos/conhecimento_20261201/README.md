@@ -390,3 +390,11 @@ Duas conversas longas no chat completo, em CPU. Não é régua: são observaçõ
 - O roteador perde o fio nas perguntas de continuação: "e ele engole luz?" depois de buraco negro cai na ficha do disjuntor (gatilho "a luz da casa caiu"); "quantos anos ele tem?" sobre o cachorro cai em solstício.
 - Bug corrigido: a conferência de números aceitava "18" porque "18" aparecia dentro de outro número. Agora o número precisa estar inteiro no contexto (`conversa_v3d.avaliar`).
 - Lacuna nos dados: Einstein, Shakespeare, Da Vinci, Darwin e Michael Jackson ficaram fora da extração porque o Wikidata guarda o nome deles só no idioma "mul". `buscar_wikidata.py` agora usa pt → pt-br → mul. O modelo atual não aprendeu essas pessoas; vale para o próximo treino de fatos.
+
+### Continuações (15/12/2026, depois da conversa exploratória)
+
+- `crivo._resolver_pronome`: "ele/ela" no começo da pergunta e "isso" passam a ser o assunto anterior mesmo quando a pergunta cita outro conceito ("e ele engole luz?" não cai mais no disjuntor). A pergunta completada vai para a trava dos fatos (`bot.fala_resolvida`).
+- `referente_pessoal.py`: quem a pessoa apresentou ("meu cachorro se chama Thor") e o que ela contou dele ("ele tem 5 anos"). "Quantos anos ele tem?" → "Você me contou que o Thor tem 5 anos."; sem o fato, diz que ela ainda não contou. Só vale na conversa atual (não vai para a memória do aparelho ainda).
+- `conversa_v3d.absurdos`: frases do modelo que nunca saem, nem como não conferidas — emergência fora do crise.py ("e ele engole luz?" → "liga 192"), "Ana = Ana.", e o modelo falando de si quando a pessoa conta de outra pessoa ("Sou bem novinho!", "Ana é uma das minhas irmã").
+- Trava: "onde Santos Dumont nasceu?" achava a cidade mineira; nascer e morrer agora puxam a pessoa (nome curto de 2+ palavras, uma só pessoa) e a pergunta ao modelo leva o nome aprendido. Bug corrigido na conferência: o nome da entidade contava como fato ("Alberto Santos Dumont nasceu em Guarujá" passava). As réguas de 10/12 (90) foram medidas com esse bug; o efeito não foi remedido.
+- Ainda fraco: "e ele engole luz?" e "quem descobriu isso?" saem como "não sei" genérico; o modelo continua lendo mal frases sobre terceiros.
