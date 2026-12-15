@@ -51,6 +51,15 @@ class TestContas(unittest.TestCase):
         self.assertIn("certeza", ler(["se nevar eu não saio de casa", "não tá nevando"], "eu saio de casa?"))
 
 
+class TestDizer(unittest.TestCase):
+    def test_avo_masculino_e_feminino(self):
+        self.assertIn("pro seu avô", ler(["meu avô fez 80 anos"], "o que eu escrevo no cartão pra ele?"))
+        self.assertIn("pra sua avó", ler(["minha avó fez 80 anos"], "o que eu escrevo no cartão pra ela?"))
+
+    def test_nome(self):
+        self.assertIn("pra Lia", ler(["minha irmã Lia passou na prova"], "o que eu digo pra ela?"))
+
+
 class TestNaoDispara(unittest.TestCase):
     def test_falas_comuns(self):
         for fala in ("qual a capital da França?", "quanto é 2 mais 2?", "me conta uma piada", "quem é você?",

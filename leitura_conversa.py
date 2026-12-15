@@ -549,14 +549,16 @@ def _dizer_a_alguem(falas, p):
             nome = None
         else:
             nome = orig[pessoa.start(2):pessoa.end(2)] if pessoa.group(2) else None
-        quem = nome or ("sua " if pessoa.group(1) in _FEM else "seu ") + pessoa.group(1).replace("irma", "irmã") \
-            .replace("mae", "mãe").replace("avo", "avô" if pessoa.group(1) not in _FEM else "avó")
-        pra = ("pra " if pessoa.group(1) in _FEM else "pro ") + quem if nome else "pro " + quem if pessoa.group(1) not in _FEM else "pra " + quem
-        pron = "ela" if pessoa.group(1) in _FEM else "ele"
+        parente = orig[pessoa.start(1):pessoa.end(1)].lower()   # com acento: "avô" e "avó" sem acento são iguais
+        feminino = pessoa.group(1) in _FEM and parente != "avô"
+        quem = nome or ("sua " if feminino else "seu ") + {"irma": "irmã", "mae": "mãe", "avo": "avó" if feminino
+                                                          else "avô"}.get(pessoa.group(1), pessoa.group(1))
+        pra = ("pra " if feminino else "pro ") + quem
+        pron = "ela" if feminino else "ele"
         if re.search(r"anos|aniversario", feito.group(0)):
             return ("dizer", "Dá os parabéns %s e deseja muita saúde e felicidade. Fala também o quanto %s é "
                              "importante pra você." % (pra, pron), "parabéns")
-        return ("dizer", "Dá os parabéns %s! Diz que você está muito orgulhoso e feliz por %s, e que %s mereceu." %
+        return ("dizer", "Dá os parabéns %s! Diz que você ficou muito feliz por %s e que %s mereceu." %
                 (pra, pron, pron), "parabéns")
     return None
 

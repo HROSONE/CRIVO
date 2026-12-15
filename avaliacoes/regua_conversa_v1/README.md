@@ -40,3 +40,38 @@ não entra em nenhum dado de treino nem nos pedidos ao professor.
    - Ele não aprendeu a ler os turnos anteriores.
 
 Limite: são 50 casos e as regras são por palavra.
+
+## Leitura da conversa no chat (16/12/2026)
+
+`leitura_conversa.py`: regras, sem modelo, que leem as falas anteriores da pessoa:
+- lembrar e corrigir o que ela contou;
+- contas, horários, idade, ordem e condição sobre o que foi dito;
+- o tom da fala anterior;
+- pergunta sem referente;
+- "esse livro" e "e qual é o maior?" com o referente no lugar.
+
+Cada leitura só responde quando acha na conversa tudo de que precisa.
+
+**Reserva:** 37 casos com outras frases e situações, escritos e commitados antes do código (`casos_reserva.json`, commit d92499e). Só foram rodados no fim.
+
+Chat completo, mesmo modelo (identidade_300m), mesma máquina, código de antes e de depois rodados lado a lado:
+
+| | Antes | Depois |
+|---|---|---|
+| Régua de conversa (50, usada no desenvolvimento) | 10 | **31** |
+| Reserva (37, nunca vista no desenvolvimento) | 8 | **30** |
+| Régua de 55 | 39 | 39 |
+| Régua de 100 | 51 | 51 |
+
+**Detalhes:**
+- Nas réguas de 55 e de 100, nenhum caso mudou de resultado. As respostas diferentes são cortes de prazo do modelo ("…") e a hora do relógio.
+- O que continua falhando depende de conhecimento ou de intenção:
+  - comidas de Salvador, Louvre, o maior estado;
+  - o que levar pra quem está internado;
+  - fome com pouco dinheiro, bateria no fim.
+- Isso não foi resolvido com respostas prontas para os casos da régua.
+
+**Limites:**
+- As regras cobrem as formas de falar que foram escritas.
+- Uma frase fora delas cai no chat de antes.
+- Os casos foram escritos no projeto, não por usuários reais.
