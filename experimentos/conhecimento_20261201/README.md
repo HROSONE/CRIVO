@@ -406,3 +406,36 @@ Resultado no Colab (L4, `resumo_identidade.json` no Drive): **não passou na reg
 O criador decidiu pôr no app ("põe no app por decisão minha"): `DECISAO_IDENT`, `aprovada: False`. Antes de trocar, o chat completo com a trava foi medido no mesmo código (15/12, CPU): **identidade 40 + 53 = 93; fatos2 38 + 47 = 85**. A fatos2 tinha feito 52 na régua das 100 em 10/12; a queda para 47 vem das correções da trava de hoje (o nome da entidade contava como fato). Respostas por caso: `resultados_piloto_fatos/chat_identidade_trava_*.json` e `chat_fatos2_trava_20261215_*.json`.
 
 Pesos no Drive do criador (link compartilhado, baixados pela montagem do APK com conferência do SHA-256): npz `91bf5b5f…`, origem `c30fb2fe…`.
+
+## Piloto de explicações (15/12/2026): regra fixada antes de rodar
+
+Pedido do criador ("pode montar"). O Crivo já guarda fatos, mas não explica "por que" e "como". A receita é a mesma dos
+fatos: cada explicação é vista muitas vezes, escrita de jeitos diferentes e perguntada de jeitos diferentes.
+
+- **Régua nova:** `avaliacoes/regua_explicacoes_v1` tem 90 temas, cada um com pergunta formal e paráfrase coloquial (180 casos).
+  - 60 são **ensinados**: o tema entra no treino, mas as duas perguntas da régua (e as parecidas) não.
+  - 30 são **novos**: nenhuma pergunta com a chave do tema entra no treino.
+  - Um caso acerta quando todos os grupos de conceitos aparecem e nenhum erro comum aparece (ex.: "estações porque a Terra fica mais perto do Sol").
+  - Ela foi escrita no projeto pelo assistente de desenvolvimento, sem professor. As referências passam na própria régua (teste). Fica para o criador revisar.
+  - Limite: ela confere conceitos por palavra, não a correção completa.
+- **Dados:**
+  - O professor (Qwen3-32B-AWQ na A100/H100, Qwen3-14B-AWQ na L4, Apache 2.0) lista umas 5 mil dúvidas em 18 áreas. Os 60 temas ensinados também entram.
+  - Para cada dúvida, ele escreve 4 perguntas e 3 explicações. As falas dele ficam só no Drive (`dados-professor-explicacoes`), com manifesto.
+  - Junto entram, em moldes do projeto:
+    - os 1.060 famosos que faltavam (`dados_wikidata/entidades_famosos.json.gz`); 140 só aparecem em biografia, para o teste;
+    - perguntas de fatos antigos;
+    - "não sei";
+    - identidade;
+    - conversa da v7f.
+  - A fração de tokens do professor é registrada.
+- **Partida:** `identidade_300m`, o modelo do app. Treino de 2 épocas, lr 4e-5, que continua de onde parou se a sessão cair.
+- **Vale só se todos os critérios passarem** (`explicacoes.veredito` + famosos), no texto cru do modelo:
+  1. temas ensinados ganham pelo menos 25 pontos e chegam a 50% ou mais;
+  2. temas novos não caem mais de 3 pontos;
+  3. o número de erros comuns não sobe;
+  4. prova de identidade fica em 60% ou mais (era 65,8%);
+  5. fatos novos ficam em 80% ou mais (era 83,4%);
+  6. famosos vistos só em biografia chegam a 40% ou mais;
+  7. compreensão fica em 32 ou mais e frequentes em 47 ou mais.
+- Nada liga no chat sozinho. Se passar, o chat completo é medido com a trava antes de qualquer troca no app.
+- Se este modelo for para o app, a lista da trava de fatos precisa incluir os famosos.

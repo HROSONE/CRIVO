@@ -172,3 +172,49 @@ def test_veredito_2_e_nao_sei():
     v = TF.veredito_2(fa, fd, {"nao_sabe": 70}, R(41, 24, 3), R(50, 34, 3))
     assert v["vale"]
     assert not TF.veredito_2(fa, fd, {"nao_sabe": 70}, R(41, 24, 3), R(50, 34, 2))["vale"]
+
+
+# ---------- piloto de explicações ----------
+import json  # noqa: E402
+import explicacoes as X  # noqa: E402
+
+
+def test_regua_explicacoes_referencias_passam():
+    casos = X.ler_regua()
+    assert len([c for c in casos if c["grupo"] == "ensinado"]) == 60
+    assert len([c for c in casos if c["grupo"] == "novo"]) == 30
+    for c in casos:
+        assert X.avaliar(c, c["referencia"])[0], c["id"]
+
+
+def test_regua_explicacoes_erro_comum_reprova():
+    c = next(c for c in X.ler_regua() if c["tema"] == "estações do ano")
+    ok, _, errou = X.avaliar(c, "O eixo da Terra é inclinado e no verão a Terra está mais perto do Sol.")
+    assert errou and not ok
+
+
+def test_fora_tira_perguntas_da_regua_e_temas_novos():
+    f = X.Fora()
+    for c in X.ler_regua():
+        assert f.motivo(c["pergunta"]) and f.motivo(c["parafrase"])
+    assert f.motivo("Como funciona o motor do carro?") == "tema_novo"
+    assert f.motivo("O que deixa o céu azul?") is None   # tema ensinado, outra pergunta: pode entrar
+
+
+def test_ler_explicacoes_filtra_e_monta_pares():
+    duvidas = [{"duvida": "Por que o pão cresce no forno?", "area": "cozinha", "regua": None},
+               {"duvida": "por que o céu é azul", "area": "regua_ensinado", "regua": "e000"}]
+    e = ("O fermento tem leveduras que comem o açúcar da massa e soltam gás carbônico. Esse gás forma bolhas e a "
+         "massa cresce no forno.")
+    saida = [{"id": "e000000", "fim": "stop", "texto": json.dumps({"perguntas": ["pq o pao cresce?", "Por que o pão incha?"],
+                                                                  "explicacoes": [e, e + " Simples assim.", "curta"]})},
+             {"id": "e000001", "fim": "stop", "texto": "<think>x</think>" + json.dumps(
+                 {"perguntas": ["Por que o céu é azul?", "O que deixa o céu azul de dia?", "pq o ceu é azul?"],
+                  "explicacoes": ["A luz do Sol se espalha no ar, e o azul se espalha mais que as outras cores. "
+                                  "Por isso vemos azul vindo de todo lado durante o dia."] * 2})}]
+    itens, rel = X.ler_explicacoes(saida, duvidas, X.Fora())
+    assert len(itens) == 2 and rel["explicacao_curta"] == 1
+    ceu = itens[1]
+    assert "Por que o céu é azul?" not in ceu["perguntas"] and rel["pergunta_fora"] >= 1
+    pares = X.pares_treino(itens, por_tema=4)
+    assert all(p["pergunta"] and p["resposta"] for p in pares) and len(pares) <= 8
