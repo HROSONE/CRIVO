@@ -218,3 +218,20 @@ def test_ler_explicacoes_filtra_e_monta_pares():
     assert "Por que o céu é azul?" not in ceu["perguntas"] and rel["pergunta_fora"] >= 1
     pares = X.pares_treino(itens, por_tema=4)
     assert all(p["pergunta"] and p["resposta"] for p in pares) and len(pares) <= 8
+
+
+def test_juiz_embaralha_e_le_controles():
+    casos = X.ler_regua()
+    linhas = [{"id": c["id"], "grupo": c["grupo"], "pergunta": c["pergunta"], "resposta": "não sei"} for c in casos]
+    pedidos, chave = X.pedidos_juiz({"linhas": linhas}, {"linhas": linhas}, casos)
+    lados = [chave[p["id"]]["lado"] for p in pedidos]
+    assert lados != sorted(lados)    # às cegas: antes e depois misturados
+    saida = [{"id": p["id"], "texto": "CORRETA" if chave[p["id"]]["lado"] in ("controle_ref", "depois") else "Errada."}
+             for p in pedidos]
+    j = X.ler_juiz(saida, chave)
+    assert j["confiavel"] and j["depois"]["ensinado"]["correta"] == 100 and j["antes"]["ensinado"]["correta"] == 0
+    extra = {"identidade": 65, "fatos": 83, "famosos": 50, "compreensao": 33, "frequentes": 48}
+    m = lambda a: {"ensinado": {"acerto": a, "erro_comum": 0}, "novo": {"acerto": 20, "erro_comum": 0}}
+    assert X.veredito(m(20), m(60), extra, j)["vale"]
+    j["confiavel"] = False
+    assert not X.veredito(m(20), m(60), extra, j)["vale"]

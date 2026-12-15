@@ -436,6 +436,14 @@ fatos: cada explicação é vista muitas vezes, escrita de jeitos diferentes e p
   4. prova de identidade fica em 60% ou mais (era 65,8%);
   5. fatos novos ficam em 80% ou mais (era 83,4%);
   6. famosos vistos só em biografia chegam a 40% ou mais;
-  7. compreensão fica em 32 ou mais e frequentes em 47 ou mais.
+  7. compreensão fica em 32 ou mais e frequentes em 47 ou mais;
+  8. **juiz:** o professor julga as 180 respostas de antes e de depois às cegas, embaralhadas e com a referência na mão.
+     Ele precisa passar nos controles: a própria referência é CORRETA em 80% ou mais, e a referência de outro tema é
+     ERRADA em 90% ou mais. As respostas corretas dos temas ensinados precisam subir pelo menos 20 pontos. É nota do
+     juiz, ao lado da régua própria (AGENTS.md).
+- **Medida de partida, aqui na CPU, do texto cru do modelo do app:** temas ensinados 27,5% (33 de 120), temas novos 18,3%
+  (11 de 60), sem erro comum. Lendo os acertos um a um, perto de metade são palavras certas com conteúdo errado (ex.: "o
+  coração é um músculo que empurra o corpo para baixo"). Por isso entrou o critério 8. Arquivo:
+  `resultados_piloto_fatos/explicacoes_identidade_antes.json`.
 - Nada liga no chat sozinho. Se passar, o chat completo é medido com a trava antes de qualquer troca no app.
 - Se este modelo for para o app, a lista da trava de fatos precisa incluir os famosos.

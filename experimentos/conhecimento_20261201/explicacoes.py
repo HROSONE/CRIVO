@@ -262,8 +262,9 @@ def documentos(itens):
     return [e for it in itens for e in it["explicacoes"]]
 
 
-def veredito(antes, depois, extra):
-    """Critérios fixados antes de rodar (README.md, 15/12/2026). extra: medidas de proteção já calculadas."""
+def veredito(antes, depois, extra, juiz):
+    """Critérios fixados antes de rodar (README.md, 15/12/2026). extra: medidas de proteção já calculadas;
+    juiz: saída de ler_juiz (nota do juiz, ao lado da régua própria)."""
     e0, e1 = antes["ensinado"]["acerto"], depois["ensinado"]["acerto"]
     n0, n1 = antes["novo"]["acerto"], depois["novo"]["acerto"]
     crit = {"ensinados_ganham_25_pontos": e1 - e0 >= 25,
@@ -274,5 +275,70 @@ def veredito(antes, depois, extra):
             "identidade_pelo_menos_60": extra["identidade"] >= 60,
             "fatos_pelo_menos_80": extra["fatos"] >= 80,
             "compreensao_pelo_menos_32": extra["compreensao"] >= 32,
-            "frequentes_pelo_menos_47": extra["frequentes"] >= 47}
-    return {"criterios": crit, "vale": all(crit.values()), "ensinados": [e0, e1], "novos": [n0, n1], **extra}
+            "frequentes_pelo_menos_47": extra["frequentes"] >= 47,
+            "famosos_pelo_menos_40": extra["famosos"] >= 40,
+            "juiz_confiavel": juiz["confiavel"],
+            "juiz_ensinados_corretas_sobem_20": juiz["depois"]["ensinado"]["correta"] - juiz["antes"]["ensinado"]["correta"] >= 20}
+    return {"criterios": crit, "vale": all(crit.values()), "ensinados": [e0, e1], "novos": [n0, n1], "juiz": juiz, **extra}
+
+
+# ---------- juiz (nota do juiz, ao lado da régua própria; AGENTS.md) ----------
+# A régua por palavra é frouxa: na medida de 15/12 do modelo do app, cerca de metade dos "acertos" eram palavras certas
+# com conteúdo errado ("o coração é um músculo que empurra o corpo para baixo"). O professor também julga, às cegas
+# (antes e depois embaralhados), com a referência na mão. Controles: a própria referência (tem que ser CORRETA) e a
+# referência de outro tema (tem que ser ERRADA). Se o juiz falhar nos controles, a nota dele não vale.
+SISTEMA_JUIZ = ("Você é um avaliador rigoroso de explicações em português. Recebe uma pergunta, uma explicação de "
+                "referência correta e uma resposta. A resposta é CORRETA se explica a causa ou o mecanismo essencial "
+                "sem nenhuma afirmação falsa; PARCIAL se acerta parte e não tem nada falso; ERRADA se tem afirmação "
+                "falsa, foge da pergunta ou não explica. Responda só com uma palavra: CORRETA, PARCIAL ou ERRADA.")
+
+
+def pedidos_juiz(antes, depois, casos=None, seed=SEED):
+    """antes/depois: saídas de medir(). Devolve (pedidos, chave) com a ordem embaralhada."""
+    cs = {c["id"]: c for c in (casos or ler_regua())}
+    itens = []
+    for lado, M in (("antes", antes), ("depois", depois)):
+        for l in M["linhas"]:
+            itens.append((lado, l["id"], l["grupo"], l["pergunta"], l["resposta"]))
+    ids = sorted(cs)
+    rr = random.Random(seed)
+    for i in ids[::3]:
+        c = cs[i]
+        itens.append(("controle_ref", i, c["grupo"], c["pergunta"], c["referencia"]))
+        outro = cs[ids[(ids.index(i) + len(ids) // 2) % len(ids)]]
+        itens.append(("controle_trocada", i, c["grupo"], c["pergunta"], outro["referencia"]))
+    rr.shuffle(itens)
+    pedidos, chave = [], {}
+    for k, (lado, i, g, q, r) in enumerate(itens):
+        pid = f"j{k:05d}"
+        chave[pid] = {"lado": lado, "id": i, "grupo": g}
+        pedidos.append({"id": pid, "max_tokens": 8, "temperatura": 0.0, "mensagens": [
+            {"role": "system", "content": SISTEMA_JUIZ},
+            {"role": "user", "content": f"Pergunta: {q}\nReferência: {cs[i]['referencia']}\nResposta: {r}"}]})
+    return pedidos, chave
+
+
+def ler_juiz(saida, chave):
+    nota = {}
+    for r in saida:
+        t = norm(re.sub(r"<think>.*?</think>", " ", r.get("texto") or "", flags=re.S))
+        v = "correta" if " correta " in t else "parcial" if " parcial " in t else "errada" if " errada " in t else None
+        if r["id"] in chave and v:
+            nota[r["id"]] = v
+    conta = {}
+    for pid, k in chave.items():
+        v = nota.get(pid)
+        if v is None:
+            continue
+        c = conta.setdefault((k["lado"], k["grupo"]), {"n": 0, "correta": 0, "parcial": 0, "errada": 0})
+        c["n"] += 1
+        c[v] += 1
+    pct = lambda lado, g, v: round(100 * conta.get((lado, g), {}).get(v, 0) / max(1, conta.get((lado, g), {}).get("n", 0)), 1)
+    tot = lambda lado, v: round(100 * sum(c[v] for (l, _), c in conta.items() if l == lado) /
+                                 max(1, sum(c["n"] for (l, _), c in conta.items() if l == lado)), 1)
+    ref_ok, trocada_errada = tot("controle_ref", "correta"), tot("controle_trocada", "errada")
+    return {"antes": {g: {"correta": pct("antes", g, "correta"), "parcial": pct("antes", g, "parcial")} for g in ("ensinado", "novo")},
+            "depois": {g: {"correta": pct("depois", g, "correta"), "parcial": pct("depois", g, "parcial")} for g in ("ensinado", "novo")},
+            "controles": {"referencia_correta": ref_ok, "trocada_errada": trocada_errada},
+            "confiavel": ref_ok >= 80 and trocada_errada >= 90,
+            "sem_nota": len(chave) - len(nota)}
