@@ -669,6 +669,11 @@ _DE_SI = re.compile(r"\s*(?:(?:eu )?sou|(?:eu )?(?:to|estou)|eu)\b")
 _PRIMEIRA = re.compile(r"\b(?:sou|eu|meu|minha|meus|minhas|comigo|mim|ia)\b")
 
 
+_DE_OUTRO = re.compile(r"\bnome d(?:o|a|os|as) (?:meu|minha|meus|minhas) \w+|\bnome del[ea]s?\b|"
+                       r"\bcomo (?:se )?chama (?:o |a )?(?:meu|minha) \w+")
+_VOCE_SE_CHAMA = re.compile(r"^(?:voce se chama|seu nome e|voce e o|voce e a|te chamam de)\b")
+
+
 def absurdos(ident, fala, texto, referente=False):
     """Frases do modelo que nunca vão, nem como não conferidas (conversa exploratória de 15/12/2026)."""
     from composicao_textual import normalizar
@@ -681,6 +686,8 @@ def absurdos(ident, fala, texto, referente=False):
         out.append("simbolo_estranho")   # "minha irmã se chama Ana" → "Ana = Ana."
     if "?" not in (fala or "") and _TERCEIRA.match(f) and _DE_SI.match(n):
         out.append("fala_de_si")         # "ele tem 5 anos" (o cachorro) → "Sou bem novinho!"
+    elif _DE_OUTRO.search(f) and _VOCE_SE_CHAMA.match(n):
+        out.append("troca_de_pessoa")    # "qual é o nome do meu cachorro?" → "Você se chama Thor."
     elif referente and _PRIMEIRA.search(n):
         # A pessoa contou de alguém dela: "Ana é uma das minhas irmã", "Idade de IA é estranho… sou jovem".
         out.append("fala_de_si")

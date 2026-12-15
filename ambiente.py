@@ -269,13 +269,18 @@ def retomar(bot, fala):
             certa = re.search(r"“([^”]+)”", grafia)
             fio.exigido = certa.group(1) if certa else None
         return IDENT_GRAFIA, grafia
+    # O que a pessoa já disse na conversa responde (leitura_conversa.py): lembrar, correção, contas, tom.
+    import leitura_conversa
+    lida = leitura_conversa.responder(bot, fala)
+    if lida is not None:
+        return lida
     return ato_curto(bot, fala)
 
 
 def exigido(bot, ident):
     """O trecho que a frase do modelo tem que trazer neste turno, ou None."""
     fio = getattr(bot, "fio", None)
-    if fio is None or ident not in (IDENT_TAREFA, IDENT_PERGUNTA, IDENT_GRAFIA):
+    if fio is None or not (ident in (IDENT_TAREFA, IDENT_PERGUNTA, IDENT_GRAFIA) or ident.startswith("leitura:")):
         return None
     return fio.exigido
 

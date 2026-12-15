@@ -170,3 +170,18 @@ def veredito_2(fatos_antes, fatos_depois, nao_sei_depois, reguas_antes, reguas_d
     return {"criterios": crit, "vale": all(crit.values()), "fatos": [a0, a1], "fatos_alt": [b0, b1],
             "nao_sei": nao_sei_depois["nao_sabe"], "frequentes": f1, "compreensao": c1,
             "identidade": [ident(reguas_antes), ident(reguas_depois)]}
+
+
+# ---------- piloto de explicações (15/12/2026): os famosos que faltaram ----------
+# Até 15/12 o extrator só lia nomes em "pt"; desde 2024 o Wikidata guarda o nome de muita gente famosa só em "mul".
+# entidades_famosos.json.gz tem as entidades que a seleção da tentativa 2 teria pego e que ficaram de fora por isso.
+ENTIDADES_FAMOSOS = AQUI / "dados_wikidata" / "entidades_famosos.json.gz"
+FAMOSOS_SEMPRE = {"Q937", "Q692", "Q762", "Q1035", "Q2831", "Q7186", "Q9682", "Q1203", "Q5879", "Q1067"}  # nunca no teste
+FRACAO_TESTE_FAMOSOS = 0.15
+
+
+def dividir_famosos(famosos):
+    """(treino, teste): o teste só vê a biografia, nunca pergunta e resposta."""
+    teste = [e for e in famosos if e["qid"] not in FAMOSOS_SEMPRE and grupo(e["qid"] + ":fam") < FRACAO_TESTE_FAMOSOS]
+    ids = {e["qid"] for e in teste}
+    return [e for e in famosos if e["qid"] not in ids], teste
