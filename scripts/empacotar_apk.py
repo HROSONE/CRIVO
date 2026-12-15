@@ -66,16 +66,16 @@ def testar():
         with zipfile.ZipFile(ZIP) as z:
             nomes = set(z.namelist())
             obrigatorios = {
-                "artefatos/conversa300m_fatos2_pt/pesos_numpy.npz",
-                "artefatos/conversa300m_fatos2_pt/tokenizer.json",
-                "artefatos/conversa300m_fatos2_pt/formato_fase6.py",
+                "artefatos/conversa300m_identidade_pt/pesos_numpy.npz",
+                "artefatos/conversa300m_identidade_pt/tokenizer.json",
+                "artefatos/conversa300m_identidade_pt/formato_fase6.py",
                 "artefatos/trava_fatos_pt/entidades_aprendidas.json.gz",
                 "trava_fatos.py",
             }
             ausentes = sorted(obrigatorios - nomes)
             if ausentes:
-                sys.exit("o APK precisa levar o modelo principal 300M fatos2 (com a trava): " + ", ".join(ausentes))
-            if any(n.startswith("artefatos/conversa46m_v7c_pt/") for n in nomes):
+                sys.exit("o APK precisa levar o modelo principal 300M identidade (com a trava): " + ", ".join(ausentes))
+            if any(n.startswith(("artefatos/conversa46m_v7c_pt/", "artefatos/conversa300m_fatos2_pt/")) for n in nomes):
                 sys.exit("o APK ainda contém o pacote antigo de conversa")
             z.extractall(pasta)
         codigo = (
@@ -86,7 +86,7 @@ def testar():
             "base = 'http://127.0.0.1:%d' % porta\n"
             "status = json.loads(urllib.request.urlopen(base + '/api/chat', timeout=120).read())\n"
             "modelo = (status.get('conversation_voice') or {}).get('site', {}).get('modelo')\n"
-            "assert modelo == 'fatos2_300m', 'APK devia carregar fatos2_300m, carregou: %r' % (modelo,)\n"
+            "assert modelo == 'identidade_300m', 'APK devia carregar identidade_300m, carregou: %r' % (modelo,)\n"
             "print('modelo principal:', modelo)\n"
             "pagina = urllib.request.urlopen(base + '/').read().decode()\n"
             "assert 'app.js' in pagina, 'página não veio'\n"

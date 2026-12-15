@@ -102,6 +102,16 @@ if (PASTA_FATOS2 / "pesos_numpy.npz").is_file():
     PESOS_SHA256_46M = PESOS_SHA256_FATOS2
     NPZ_SHA256_46M = NPZ_SHA256_FATOS2
     PRAZO_SITE = 45.0
+# Ajuste de identidade sobre a fatos2 (experimentos/conhecimento_20261201, 15/12/2026): entra por decisão do
+# criador, com a mesma trava; apagar a pasta volta para a fatos2.
+PASTA_IDENT = RAIZ / "artefatos" / "conversa300m_identidade_pt"
+PESOS_SHA256_IDENT = "c30fb2fe3dff562bf4adad607bfcd7bb5aff36e15d910290c8c1e1908d6a0213"
+NPZ_SHA256_IDENT = "91bf5b5fa3630b9b49725c58682ee9d9d7fcad8b239336cef50f6e798de2af24"
+if (PASTA_IDENT / "pesos_numpy.npz").is_file():
+    PASTA_46M = PASTA_IDENT
+    PESOS_SHA256_46M = PESOS_SHA256_IDENT
+    NPZ_SHA256_46M = NPZ_SHA256_IDENT
+    PRAZO_SITE = 45.0
 FORMATO6_SHA256 = "114e2c1f1287a9939636ee13c8e0b77d22c549a2cb25711a4c5f343fc26b7e2b"
 # "Em uma frase" do IDENTIDADE.md, como no treino (gerar_fase6b.resumo_identidade); testes conferem.
 QUEM = ("O CRIVO é uma inteligência artificial curiosa e calma, que ama aprender, diz a verdade com carinho, "
@@ -167,7 +177,27 @@ DECISAO_FATOS2 = {"data": "2026-12-10", "modelo": "fatos2_300m", "decisao": "lig
                            "'não sei'",
                   "protecao": "crise.py (crise e emergência de saúde) responde antes; juiz do ambiente.py corta invenção",
                   "reserva": "apagar artefatos/conversa300m_fatos2_pt volta para a v7g"}
-DECISAO_FASE6 = (DECISAO_FATOS2 if PASTA_46M == PASTA_FATOS2 else
+DECISAO_IDENT = {"data": "2026-12-15", "modelo": "identidade_300m",
+                 "decisao": "ligar no APK por decisão do criador, com trava", "frase": "põe no app por decisão minha",
+                 "aprovada": False,
+                 "regua": "não passou na regra fixada antes do treino (7 de 8 critérios): prova de identidade 15,8% → "
+                          "65,8% (pedido 50%), com memória 0/24 → 13/24, sem memória 0/8 → 6/8; fatos 73,1% → 83,4%; "
+                          "pergunta de outro jeito 57,6% → 57,9%; 'não sei' 14,3% → 12,0%; identidade na régua das 100 "
+                          "2 → 4 de 10; compreensão 34 → 32 (pedido 32); FALHOU em frequentes 49 → 47 (pedido 48), "
+                          "software 6 → 3 de 20",
+                 "limites": "não aprovada pela régua própria; medida do modelo sozinho, regras por palavra; prova de "
+                            "identidade pequena (38 casos); herda os limites da fatos2 (inventa fora da trava)",
+                 "professor": "nenhum dado do professor neste ajuste; herda o da fatos2 (7,5% dos tokens da tentativa 2, "
+                              "Qwen3-14B-AWQ, Apache 2.0)",
+                 "regua_chat": "chat completo, código de 15/12, CPU: identidade com trava 40 (55) + 53 (100) = 93; "
+                               "fatos2 no mesmo código 38 + 47 = 85 (resultados_piloto_fatos/chat_*_20261215 e "
+                               "chat_identidade_*); a fatos2 fez 52 na de 100 no código de 10/12, antes da correção da "
+                               "trava (o nome contava como fato)",
+                 "trava": DECISAO_FATOS2["trava"],
+                 "protecao": "crise.py (crise e emergência de saúde) responde antes; juiz do ambiente.py corta invenção; "
+                             "conversa_v3d.absurdos barra emergência fora do crise.py",
+                 "reserva": "apagar artefatos/conversa300m_identidade_pt volta para a fatos2"}
+DECISAO_FASE6 = (DECISAO_IDENT if PASTA_46M == PASTA_IDENT else DECISAO_FATOS2 if PASTA_46M == PASTA_FATOS2 else
                  DECISAO_300M if PASTA_46M == PASTA_300M else DECISAO_46M)
 
 DECISAO = {"data": "2026-10-14", "modelo": "fase5_v4_F", "decisao": "ligar no chat por decisão do criador",
@@ -304,6 +334,8 @@ def formato6():
 def _nome_modelo_fase6(pasta):
     """Nome público correspondente ao pacote de pesos que será carregado."""
     pasta = Path(pasta).resolve()
+    if pasta == PASTA_IDENT.resolve():
+        return "identidade_300m"
     if pasta == PASTA_FATOS2.resolve():
         return "fatos2_300m"
     return "v7g_300m" if pasta == PASTA_300M.resolve() else "v7c_46m"
@@ -324,8 +356,9 @@ class Conversa46mNumpy(ConversaNumpy):
         # O nome público acompanha os pesos efetivamente carregados: o APK usa v7g 300M;
         # instalações que ainda levam o pacote anterior continuam identificadas corretamente.
         self.nome = _nome_modelo_fase6(pasta)
-        self.decisao = {"fatos2_300m": DECISAO_FATOS2, "v7g_300m": DECISAO_300M}.get(self.nome, DECISAO_46M)
-        self.trava_fatos = self.nome == "fatos2_300m"
+        self.decisao = {"identidade_300m": DECISAO_IDENT, "fatos2_300m": DECISAO_FATOS2,
+                        "v7g_300m": DECISAO_300M}.get(self.nome, DECISAO_46M)
+        self.trava_fatos = self.nome in ("fatos2_300m", "identidade_300m")
         npz = pasta / "pesos_numpy.npz"
         if _sha(npz) != NPZ_SHA256_46M or _sha(pasta / "tokenizer.json") != TOKENIZER_SHA256:
             raise RuntimeError("pesos NumPy do modelo de conversa ausentes ou diferentes dos registrados")
@@ -658,7 +691,8 @@ def aplicar(bot, fala, ident, resposta, modelo):
     """(ident, resposta, trace). Sem modelo, fora da conversa ou reprovada: o texto de sempre."""
     trace = {"ligada": modelo is not None, "usada": False, "motivo": None,
              "modelo": getattr(modelo, "nome", "fase5_v4_F"),
-             "decisao": ("criador; 300M fatos2 com trava, sem aprovação da régua própria" if getattr(modelo, "nome", "") == "fatos2_300m"
+             "decisao": ("criador; 300M identidade com trava, sem aprovação da régua própria" if getattr(modelo, "nome", "") == "identidade_300m"
+                         else "criador; 300M fatos2 com trava, sem aprovação da régua própria" if getattr(modelo, "nome", "") == "fatos2_300m"
                          else "criador; 300M v7g, sem aprovação da régua própria" if getattr(modelo, "nome", "") == "v7g_300m"
                          else "criador; 46M v7c, aprovado na régua própria nas duas rodadas") if getattr(modelo, "formato6", False)
                         else "criador; v4 F reprovada",

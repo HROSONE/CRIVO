@@ -398,3 +398,11 @@ Duas conversas longas no chat completo, em CPU. Não é régua: são observaçõ
 - `conversa_v3d.absurdos`: frases do modelo que nunca saem, nem como não conferidas — emergência fora do crise.py ("e ele engole luz?" → "liga 192"), "Ana = Ana.", e o modelo falando de si quando a pessoa conta de outra pessoa ("Sou bem novinho!", "Ana é uma das minhas irmã").
 - Trava: "onde Santos Dumont nasceu?" achava a cidade mineira; nascer e morrer agora puxam a pessoa (nome curto de 2+ palavras, uma só pessoa) e a pergunta ao modelo leva o nome aprendido. Bug corrigido na conferência: o nome da entidade contava como fato ("Alberto Santos Dumont nasceu em Guarujá" passava). As réguas de 10/12 (90) foram medidas com esse bug; o efeito não foi remedido.
 - Ainda fraco: "e ele engole luz?" e "quem descobriu isso?" saem como "não sei" genérico; o modelo continua lendo mal frases sobre terceiros.
+
+## Ajuste de identidade: resultado (15/12/2026) e entrada no app por decisão do criador
+
+Resultado no Colab (L4, `resumo_identidade.json` no Drive): **não passou na regra fixada (7 de 8)**. Prova de identidade 15,8% → 65,8%; com memória 0/24 → 13/24; sem memória 0/8 → 6/8; fatos 73,1% → 83,4%; pergunta de outro jeito 57,6% → 57,9%; "não sei" 14,3% → 12,0%; identidade na régua das 100 2 → 4; compreensão 34 → 32 (pedido 32). Falhou em frequentes: 49 → 47 (pedido 48), puxado por software 6 → 3 de 20. Sem dado do professor neste ajuste.
+
+O criador decidiu pôr no app ("põe no app por decisão minha"): `DECISAO_IDENT`, `aprovada: False`. Antes de trocar, o chat completo com a trava foi medido no mesmo código (15/12, CPU): **identidade 40 + 53 = 93; fatos2 38 + 47 = 85**. A fatos2 tinha feito 52 na régua das 100 em 10/12; a queda para 47 vem das correções da trava de hoje (o nome da entidade contava como fato). Respostas por caso: `resultados_piloto_fatos/chat_identidade_trava_*.json` e `chat_fatos2_trava_20261215_*.json`.
+
+Pesos no Drive do criador (link compartilhado, baixados pela montagem do APK com conferência do SHA-256): npz `91bf5b5f…`, origem `c30fb2fe…`.
