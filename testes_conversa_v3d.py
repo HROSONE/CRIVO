@@ -36,7 +36,7 @@ class Travas(unittest.TestCase):
     def test_registro_honesto(self):
         st = conversa_v3d.status()
         # 46M v7c: aprovado na régua própria nas duas rodadas. 300M v7g: decisão do criador, sem aprovação.
-        if st["decisao"]["modelo"] == "fatos2_300m":
+        if st["decisao"]["modelo"] in ("fatos2_300m", "identidade_300m"):
             self.assertFalse(st["decisao"]["aprovada"])
             self.assertIn("não passou", st["decisao"]["regua"])
             self.assertIn("professor", st["decisao"])
@@ -169,6 +169,7 @@ class PesosDoSite(unittest.TestCase):
     def test_300m_e_identificado_pelo_diretorio(self):
         self.assertEqual(conversa_v3d._nome_modelo_fase6(conversa_v3d.PASTA_300M), "v7g_300m")
         self.assertEqual(conversa_v3d._nome_modelo_fase6(conversa_v3d.PASTA_FATOS2), "fatos2_300m")
+        self.assertEqual(conversa_v3d._nome_modelo_fase6(conversa_v3d.PASTA_IDENT), "identidade_300m")
         pasta_46m = conversa_v3d.RAIZ / "artefatos" / "conversa46m_v7c_pt"
         self.assertEqual(conversa_v3d._nome_modelo_fase6(pasta_46m), "v7c_46m")
 
@@ -176,7 +177,7 @@ class PesosDoSite(unittest.TestCase):
         modelo = conversa_v3d.numpy_do_site()
         self.assertEqual(getattr(modelo, "nome", None), conversa_v3d.DECISAO_FASE6["modelo"],
                          "identificação não corresponde aos pesos carregados")
-        camadas = 40 if modelo.nome in ("v7g_300m", "fatos2_300m") else 24
+        camadas = 40 if modelo.nome in ("v7g_300m", "fatos2_300m", "identidade_300m") else 24
         self.assertEqual((modelo.camadas, modelo.contexto), (camadas, 1024))
 
     def test_46m_lembra_o_que_a_pessoa_contou(self):
