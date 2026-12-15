@@ -183,7 +183,8 @@ def responder_contato(texto, anterior=None, historico=()):
                 "Se quiser retomar, indique o que precisava descobrir. Posso conferir os fatos que tenho e dizer quando faltar informação.",
             )
             texto = opcoes[max(0, repeticoes - 1) % len(opcoes)]
-        elif anterior and (not anterior["id"].startswith("social:") or
+        elif anterior and (not anterior["id"].startswith(("social:", "leitura:apresentou", "leitura:me_conhece",
+                                                          "leitura:falei_nome")) or
                            anterior["id"] == "social:nao_entendido"):
             pedido = anterior["pergunta"][:160]
             if anterior["id"] in ("fora", "duvida", "vazio", "social:nao_entendido"):
