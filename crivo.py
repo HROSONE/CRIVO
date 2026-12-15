@@ -246,6 +246,8 @@ class Crivo:
         self.historico = []
         # Último conceito com ficha de que a conversa tratou ("ele", "lá"…).
         self.assunto_conversa = None
+        from referente_pessoal import Referentes
+        self.referentes = Referentes()   # "meu cachorro se chama Thor" + "quantos anos ele tem?"
         self.linguagem_conversa = None
         self.nocao_conversa = None
         self.memoria_relatos = None
@@ -1236,6 +1238,11 @@ class Crivo:
         return resultado, origem
 
     _PRONOMES = re.compile(r"(?<![\w])(?:(n|d)(ele|ela|eles|elas)|(ele|ela)|(lá))(?![\w])", re.IGNORECASE)
+    # "e ele engole luz?": o pronome sujeito no começo da pergunta é o assunto anterior, mesmo que a
+    # pergunta cite outro conceito ("luz"); conversa real de 15/12/2026, que caía na ficha do disjuntor.
+    # "Isso" fica de fora: "qual a fonte disso?" e "só isso?" falam da resposta, não do assunto.
+    _SUJEITO_INICIAL = re.compile(r"\s*(?:e\s+)?(?:(?:quem|onde|quando|como|por ?que|qual|quanto|quantos|quantas)\s+)?$",
+                                  re.IGNORECASE)
 
     def _resolver_pronome(self, texto):
         """Troca "ele/ela/lá/nele/dela…" pelo assunto da conversa.
@@ -1262,7 +1269,9 @@ class Crivo:
                 return m.group(0) if contraste else "em " + nome
             if prep:
                 return ("em " if prep.lower() == "n" else "de ") + nome
-            return m.group(0) if outro else nome
+            if outro and not self._SUJEITO_INICIAL.fullmatch(texto[:m.start()]):
+                return m.group(0)
+            return nome
         novo = self._PRONOMES.sub(troca, texto)
         return novo
 
@@ -1405,6 +1414,18 @@ class Crivo:
         self.historico = self.historico[-20:]
         return "memoria:relato", achado[0]
 
+    def _referente_responder(self, texto, so_achado=False):
+        refs = getattr(self, "referentes", None)
+        achado = refs.responder(texto, so_achado) if refs is not None else None
+        if achado is None:
+            return None
+        self.esclarecimento = None
+        self.contexto_textual = None
+        self.ultimo_turno = {"pergunta": texto, "id": achado[0]}
+        self.historico.append({"pergunta": texto, "id": achado[0], "mecanismo": "referente_pessoal"})
+        self.historico = self.historico[-20:]
+        return achado
+
     def _registrar_nocao(self, texto, ident, resposta, nocao):
         self.nocao_conversa = nocao
         self.esclarecimento = None
@@ -1469,6 +1490,8 @@ class Crivo:
         """Protocolo de crise antes de tudo; depois, o turno comum."""
         self.ultima_conversa_v3d = None
         self.ultima_enciclopedia = None
+        self.fala_resolvida = None   # "onde ele nasceu?" com o assunto no lugar do pronome (trava dos fatos)
+        self.turno_referente = False  # a fala conta de alguém que a pessoa apresentou (referente_pessoal.py)
         import ambiente
         # Fala curta dita por inteiro no fio da conversa ("O meu é Henrique" → "Meu nome é Henrique").
         completa = ambiente.completar(self.fio, texto)
@@ -2273,12 +2296,20 @@ class Crivo:
                 texto = 'O que é ' + elipse[1] + '?'
             if not contexto_completo:
                 texto = self._completar_linguagem(self._resolver_pronome(self._herdar_pergunta(texto)))
+                if texto != original_usuario and getattr(self, "assunto_conversa", None):
+                    self.fala_resolvida = texto
         if getattr(self, "perfil", None) is not None:
             self.perfil.turno += 1
         try:
-            lembrado = None if contexto_completo else self._memoria_responder(original_usuario)
+            # O que a pessoa contou dele, nas palavras dela, vem antes do relato lido pela memória.
+            lembrado = None if contexto_completo else self._referente_responder(original_usuario, so_achado=True)
+            if lembrado is None and not contexto_completo:
+                lembrado = self._memoria_responder(original_usuario)
             if lembrado is not None:
                 return lembrado
+            referido = None if contexto_completo else self._referente_responder(original_usuario)
+            if referido is not None:
+                return referido
             limite = self._nocao_limite(texto)
             if limite is not None:
                 return limite
@@ -2326,11 +2357,19 @@ class Crivo:
             return ident, resposta
         finally:
             self._memoria_guardar(original_usuario)
+            assunto_antes = self.assunto_conversa
             self.estado_conversa.observar(original_usuario)
             for nome, padrao in self._LINGUAGENS:
                 if padrao.search(texto):
                     self.linguagem_conversa = nome
             self._atualizar_assunto(texto)
+            refs = getattr(self, "referentes", None)
+            if refs is not None:
+                # Uma pergunta sobre outro assunto tira a conversa de quem a pessoa apresentou.
+                if ("?" in str(original_usuario) and self.assunto_conversa != assunto_antes
+                        and not (self.ultimo_turno or {}).get("id", "").startswith("memoria:")):
+                    refs.desligar()
+                self.turno_referente = refs.observar(original_usuario)
             if texto != original_usuario:
                 if self.historico and self.historico[-1].get("pergunta") == texto:
                     self.historico[-1].setdefault("pronome_resolvido", texto)

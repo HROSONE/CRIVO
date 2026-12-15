@@ -65,12 +65,22 @@ jobs:
           fi
           echo "CRIVO_KEYSTORE_SENHA=$senha" >> "$GITHUB_ENV"
           keytool -list -keystore "$(grep CRIVO_KEYSTORE= "$GITHUB_ENV" | tail -1 | cut -d= -f2)" -storepass "$senha" | grep -i "fingerprint\|impress" || true
-      - name: Baixar pesos do CRIVO 300M v7g (somente para o APK)
+      - name: Baixar pesos do CRIVO 300M fatos2 (somente para o APK)
         run: |
-          mkdir -p artefatos/conversa300m_v7g_pt
-          for f in pesos_numpy.npz tokenizer.json formato_fase6.py; do
-            curl -fL "https://github.com/HROSONE/CRIVO/releases/download/pesos-300m-v7g/$f" -o "artefatos/conversa300m_v7g_pt/$f"
+          # Os pesos ficam no Drive do criador (link compartilhado); o tokenizador e o formato são os mesmos da v7g.
+          # O SHA-256 confere que são os pesos registrados em conversa_v3d.py (NPZ_SHA256_FATOS2).
+          d=artefatos/conversa300m_fatos2_pt
+          mkdir -p $d
+          for i in 1 2 3; do
+            curl -fL "https://drive.usercontent.google.com/download?id=1XV3S5qhgmga-cKw_l5oToUEmVcA5cH8p&export=download&confirm=t" -o $d/pesos_numpy.npz && break
+            sleep 20
           done
+          for f in tokenizer.json formato_fase6.py; do
+            curl -fL "https://github.com/HROSONE/CRIVO/releases/download/pesos-300m-v7g/$f" -o "$d/$f"
+          done
+          echo "6c19a86f9cc8a4af06a6f8eecd0cea4810f6c4f84ad5119318075860a3561719  $d/pesos_numpy.npz" | sha256sum -c -
+          echo "6e37a7508def06d31f648a1fb816a67df99e806d450051b611a2406f044dbe7e  $d/tokenizer.json" | sha256sum -c -
+          echo "114e2c1f1287a9939636ee13c8e0b77d22c549a2cb25711a4c5f343fc26b7e2b  $d/formato_fase6.py" | sha256sum -c -
           rm -rf artefatos/conversa46m_v7c_pt
       - name: Empacotar e testar o CRIVO do app (extrai, sobe o servidor e conversa)
         run: |
