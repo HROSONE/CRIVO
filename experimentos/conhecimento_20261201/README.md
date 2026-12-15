@@ -447,3 +447,21 @@ fatos: cada explicação é vista muitas vezes, escrita de jeitos diferentes e p
   `resultados_piloto_fatos/explicacoes_identidade_antes.json`.
 - Nada liga no chat sozinho. Se passar, o chat completo é medido com a trava antes de qualquer troca no app.
 - Se este modelo for para o app, a lista da trava de fatos precisa incluir os famosos.
+
+### Resultado do piloto de explicações (15/12/2026, A100, professor Qwen3-32B-AWQ)
+
+**Não passou** (4 de 11 critérios). Pesos só no Drive (`explicacoes_20261215_175932`), fora do app.
+
+| | antes | depois | regra |
+|---|---|---|---|
+| ensinados (régua, conceitos) | 30,0% | 42,5% | +25 e ≥ 50 ❌ |
+| ensinados corretos pelo juiz | 7,5% | 15,0% | +20 ❌ |
+| novos | 18,3% | 20,0% | não cair ✅ |
+| famosos só em biografia | 14,5% | 79,4% | ≥ 40 ✅ |
+| fatos antigos | 82,9% | 58,2% | ≥ 80 ❌ |
+| identidade | 55,3% | 50,0% | ≥ 60 ❌ |
+| régua 55 / 100 | 34 / 50 | 26 / 43 | ≥ 32 / ≥ 47 ❌ |
+
+Juiz confiável (controles 100% / 100%). Treino: 351 passos, 3,5 min; 56,8% dos tokens vieram do professor.
+
+Leitura: as explicações mudaram de forma, mas continuam erradas no conteúdo (ex.: "o ferro enferruja porque suas moléculas são levemente finas"); o juiz só viu 15% corretas. Os famosos foram aprendidos (Einstein, Darwin, Dante), mas o treino apagou parte dos fatos antigos e piorou as réguas. Limites: texto cru do modelo, uma rodada só, treino curto.

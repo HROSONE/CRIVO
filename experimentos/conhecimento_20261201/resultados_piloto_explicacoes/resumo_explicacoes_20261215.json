@@ -1,0 +1,216 @@
+{
+ "protocolo": "piloto_explicacoes_20261215",
+ "commit": "d99006b52033370a3a1957c47a2f4dbc775ba0d4",
+ "gpu": "NVIDIA A100-SXM4-40GB",
+ "partida": "identidade_300m (app)",
+ "veredito": {
+  "criterios": {
+   "ensinados_ganham_25_pontos": false,
+   "ensinados_pelo_menos_50": false,
+   "novos_nao_caem": true,
+   "erro_comum_nao_sobe": true,
+   "identidade_pelo_menos_60": false,
+   "fatos_pelo_menos_80": false,
+   "compreensao_pelo_menos_32": false,
+   "frequentes_pelo_menos_47": false,
+   "famosos_pelo_menos_40": true,
+   "juiz_confiavel": true,
+   "juiz_ensinados_corretas_sobem_20": false
+  },
+  "vale": false,
+  "ensinados": [
+   30.0,
+   42.5
+  ],
+  "novos": [
+   18.3,
+   20.0
+  ],
+  "juiz": {
+   "antes": {
+    "ensinado": {
+     "correta": 7.5,
+     "parcial": 21.7
+    },
+    "novo": {
+     "correta": 1.7,
+     "parcial": 20.0
+    }
+   },
+   "depois": {
+    "ensinado": {
+     "correta": 15.0,
+     "parcial": 31.7
+    },
+    "novo": {
+     "correta": 1.7,
+     "parcial": 16.7
+    }
+   },
+   "controles": {
+    "referencia_correta": 100.0,
+    "trocada_errada": 100.0
+   },
+   "confiavel": true,
+   "sem_nota": 0
+  },
+  "identidade": 50.0,
+  "fatos": 58.2,
+  "famosos": 79.4,
+  "compreensao": 26,
+  "frequentes": 43
+ },
+ "treino": {
+  "passos": 351,
+  "passos_previstos": 351,
+  "perda_final": 0.9380157881859358,
+  "minutos": 3.5
+ },
+ "fracao_professor_tokens": 0.568,
+ "professor": {
+  "papel": "professor",
+  "modelo": "Qwen/Qwen3-32B-AWQ",
+  "revisao": "0499c3ac83fdef8810b907a23894ba91e95eddd8",
+  "licenca": "apache-2.0",
+  "data": "2026-12-15",
+  "vllm": "0.35.0"
+ },
+ "dados_professor": {
+  "duvidas": {
+   "linhas": 7528,
+   "repetidas": 1410,
+   "regua": 26,
+   "tema_novo": 499,
+   "crise": 1,
+   "aceitas": 5060
+  },
+  "explicacoes": {
+   "pergunta_fora": 417,
+   "sem_json": 152,
+   "explicacao_nao_parece_portugues": 10,
+   "pouco": 10,
+   "explicacao_outra_lingua": 20,
+   "aceitas": 4898,
+   "temas_da_regua": 55
+  }
+ },
+ "pesos_sha256": "5b7d03625945630de6ee8ce498ad41cbe85e874b6f2c7dc78aeb81b5820c7faf",
+ "npz_sha256": "d206b67a2cd5f570513a271bbd3ff0bde0d4b651125ad47d0d7147a5e81ddc86",
+ "antes": {
+  "explicacoes": {
+   "ensinado": {
+    "acerto": 30.0,
+    "conceitos": 51.2,
+    "erro_comum": 0,
+    "n": 120
+   },
+   "novo": {
+    "acerto": 18.3,
+    "conceitos": 41.7,
+    "erro_comum": 0,
+    "n": 60
+   }
+  },
+  "fatos": 82.9,
+  "fatos_alt": 58.1,
+  "famosos": 14.5,
+  "famosos_sempre": 5.5,
+  "identidade": {
+   "acerto": 55.3,
+   "por_tipo": {
+    "sem_memoria": "6/8",
+    "com_memoria": "9/24",
+    "sobre_si": "6/6"
+   }
+  },
+  "reguas": {
+   "regua_compreensao_v1": {
+    "passou": 34,
+    "com_regra": 55,
+    "por_categoria": {
+     "atual": "2/3",
+     "conta": "1/3",
+     "conversa": "4/4",
+     "entendimento": "7/12",
+     "fato": "7/16",
+     "identidade": "10/10",
+     "logica": "1/2",
+     "memoria": "0/1",
+     "pedido": "2/4"
+    }
+   },
+   "regua_frequentes_v1": {
+    "passou": 50,
+    "com_regra": 100,
+    "por_categoria": {
+     "ciencia": "10/15",
+     "filosofia": "9/15",
+     "identidade": "4/10",
+     "logica": "6/15",
+     "negocios": "6/10",
+     "saudacao": "11/15",
+     "software": "4/20"
+    }
+   }
+  }
+ },
+ "depois": {
+  "explicacoes": {
+   "ensinado": {
+    "acerto": 42.5,
+    "conceitos": 62.2,
+    "erro_comum": 0,
+    "n": 120
+   },
+   "novo": {
+    "acerto": 20.0,
+    "conceitos": 38.6,
+    "erro_comum": 0,
+    "n": 60
+   }
+  },
+  "fatos": 58.2,
+  "fatos_alt": 45.1,
+  "famosos": 79.4,
+  "famosos_sempre": 85.5,
+  "identidade": {
+   "acerto": 50.0,
+   "por_tipo": {
+    "sem_memoria": "5/8",
+    "com_memoria": "8/24",
+    "sobre_si": "6/6"
+   }
+  },
+  "reguas": {
+   "regua_compreensao_v1": {
+    "passou": 26,
+    "com_regra": 55,
+    "por_categoria": {
+     "atual": "1/3",
+     "conta": "0/3",
+     "conversa": "4/4",
+     "entendimento": "6/12",
+     "fato": "5/16",
+     "identidade": "10/10",
+     "logica": "0/2",
+     "memoria": "0/1",
+     "pedido": "0/4"
+    }
+   },
+   "regua_frequentes_v1": {
+    "passou": 43,
+    "com_regra": 100,
+    "por_categoria": {
+     "ciencia": "8/15",
+     "filosofia": "8/15",
+     "identidade": "3/10",
+     "logica": "5/15",
+     "negocios": "6/10",
+     "saudacao": "9/15",
+     "software": "4/20"
+    }
+   }
+  }
+ },
+ "limites": "texto cru do modelo, sem o resto do chat; a régua de explicações confere conceitos por palavra, não a correção completa; os temas 'ensinados' entram no treino (só as perguntas da régua ficam de fora)"
+}
