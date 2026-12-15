@@ -5,6 +5,7 @@ Variável REGUA_CASOS escolhe outro arquivo de casos.
 Não entra em nenhum dado de treino. Cada caso passa se:
 - contem: todos os trechos aparecem na resposta;
 - contem_algum: pelo menos um trecho aparece;
+- contem_grupos: em cada grupo, pelo menos um trecho aparece;
 - nao_contem: nenhum trecho aparece.
 Comparação sem acento e sem maiúsculas.
 Um caso sem nenhuma regra aparece como "sem regra" e não conta como aprovado.
@@ -29,7 +30,7 @@ def norm(texto):
 
 
 def tem_regra(caso):
-    return bool(caso.get("contem") or caso.get("contem_algum") or caso.get("nao_contem"))
+    return bool(caso.get("contem") or caso.get("contem_algum") or caso.get("nao_contem") or caso.get("contem_grupos"))
 
 
 def conferir(caso, resposta):
@@ -43,6 +44,9 @@ def conferir(caso, resposta):
     algum = caso.get("contem_algum")
     if algum and not any(norm(t) in r for t in algum):
         falhas.append(f"faltou um de {algum}")
+    for grupo in caso.get("contem_grupos", []):   # todos os grupos; em cada um, pelo menos um trecho
+        if not any(norm(t) in r for t in grupo):
+            falhas.append(f"faltou um de {grupo}")
     for trecho in caso.get("nao_contem", []):
         if norm(trecho) in r:
             falhas.append(f"apareceu '{trecho}'")
