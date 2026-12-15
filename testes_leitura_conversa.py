@@ -21,8 +21,12 @@ class TestLembrar(unittest.TestCase):
         self.assertIn("Fortaleza", r)
         self.assertNotIn("Manaus", r)
 
-    def test_animal(self):
-        self.assertIn("Luna", ler(["minha gata se chama Luna"], "como se chama minha gata?"))
+    def test_animal_fica_com_a_memoria_de_nomes(self):
+        self.assertIsNone(L.ler(["minha gata se chama Luna"], "como se chama minha gata?"))
+        self.assertIn("Luna", ler(["minha gata se chama Luna"], "você lembra o nome dela?"))
+
+    def test_nome_inteiro_fica_com_a_memoria_de_nomes(self):
+        self.assertIsNone(L.ler(["meu nome é Ana"], "qual é o meu nome?"))
 
     def test_sem_o_dado_nao_responde(self):
         self.assertIsNone(L.ler(["oi"], "qual é o meu nome?"))
@@ -58,6 +62,15 @@ class TestDizer(unittest.TestCase):
 
     def test_nome(self):
         self.assertIn("pra Lia", ler(["minha irmã Lia passou na prova"], "o que eu digo pra ela?"))
+
+
+class TestAbsurdo(unittest.TestCase):
+    def test_troca_de_pessoa(self):
+        import conversa_v3d
+        self.assertIn("troca_de_pessoa", conversa_v3d.absurdos("memoria:nome", "qual é o nome do meu cachorro?",
+                                                               "Você se chama Thor."))
+        self.assertEqual(conversa_v3d.absurdos("memoria:nome", "qual é o nome do meu cachorro?",
+                                               "Seu cachorro se chama Thor."), [])
 
 
 class TestNaoDispara(unittest.TestCase):

@@ -161,6 +161,7 @@ def _frase_evento(evento, valor, pergunta_onde):
     return "%s é %s." % (sujeito, valor)
 
 
+_APELIDO = re.compile(r"\b(?:me chamar de|me chama de|prefiro que me chame de)\b")
 _P_NOME = re.compile(r"\b(?:como (?:e que )?(?:voce|vc|tu) (?:vai|vai me|deve|pode) (?:me )?chamar|qual (?:e )?(?:o )?meu nome|"
                      r"como (?:e que )?eu me chamo|(?:voce|vc) (?:sabe|lembra) (?:o )?meu nome|lembra (?:do )?meu nome)")
 _P_CIDADE = re.compile(r"\b(?:onde (?:e que )?eu moro|em que cidade eu moro|qual (?:e )?(?:a )?minha cidade|"
@@ -184,11 +185,11 @@ def _lembrar(falas, p):
     slots = memoria_da_conversa(falas)
     if not slots:
         return None
-    if _P_NOME.search(p) and "nome" in slots:
+    if _P_NOME.search(p) and "nome" in slots and (re.search(r"\bchamar\b", p) or _APELIDO.search(_plano(slots["nome"][1]))):
+        # Só o apelido ("pode me chamar de Rafa"): o nome dito por inteiro fica com a memória de nomes
+        # (memoria_nomes.py), que já guarda "João da Silva" e a correção.
         v = slots["nome"][0]
-        if re.search(r"\bchamar\b", p):
-            return "nome", "Vou te chamar de %s." % v, v
-        return "nome", "Seu nome é %s." % v, v
+        return "nome", "Vou te chamar de %s." % v, v
     if _P_CIDADE.search(p) and "cidade" in slots:
         v = slots["cidade"][0]
         return "cidade", "Você mora em %s." % v, v
@@ -212,12 +213,9 @@ def _lembrar(falas, p):
     m = _P_PET.search(p)
     if m:
         animal = m.group(1) or m.group(2)
-        if animal and "pet:" + animal in slots:
-            v = slots["pet:" + animal][0]
-            return "pet", "O nome do seu %s é %s." % (animal, v) if not animal.endswith("a") \
-                else "O nome da sua %s é %s." % (animal, v), v
-        if not animal and "pet" in slots and falas and "pet" in _plano(" ".join(falas[-3:])) or \
-                (not animal and "pet" in slots and slots["pet"][1] in falas[-3:]):
+        # "Qual é o nome do meu gato?" fica com a memória de nomes (memoria_nomes.py); aqui, só "lembra o nome
+        # dele?", sem o bicho na pergunta, logo depois de a pessoa contar.
+        if not animal and "pet" in slots and slots["pet"][1] in falas[-3:]:
             v, _, animal = slots["pet"]
             return "pet", "O nome dele é %s." % v if not animal.endswith("a") else "O nome dela é %s." % v, v
     m = _P_QTD.search(p)
