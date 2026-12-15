@@ -1495,6 +1495,11 @@ class Crivo:
         import ambiente
         # Fala curta dita por inteiro no fio da conversa ("O meu é Henrique" → "Meu nome é Henrique").
         completa = ambiente.completar(self.fio, texto)
+        import leitura_conversa
+        # "quem escreveu esse livro?" depois de "tô lendo Dom Casmurro": o referente no lugar (leitura_conversa.py).
+        reescrita = leitura_conversa.reescrever(leitura_conversa.anteriores(self), completa)
+        if reescrita:
+            completa = reescrita
         ident, resposta = self._responder_com_protocolo(completa)
         nova = ambiente.mesma_pergunta(self.fio, texto) if ident in ("fora", "duvida", "social:nao_entendido") else None
         if nova:
