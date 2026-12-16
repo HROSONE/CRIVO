@@ -179,6 +179,28 @@ _FATOS_PESSOA = (
     ("time", re.compile(r"(?:^|, |\be )(?:eu )?(?:torco (?:pro|pra|para o|para a|pelo|pela)|sou torcedor[a]? d[oa]) ([a-z]+(?: [a-z]+){0,2}?)(?:$|,| e | desde )"),
      "{}"),
 )
+CAMPOS_FATOS = ("idade", "trabalho", "origem", "time")
+
+
+def fatos_de_relatos(relatos):
+    """Fatos (idade, trabalho, origem, time) achados em relatos guardados antes de existir o campo "fatos"."""
+    achados = {}
+    for relato in relatos:
+        n = normalizar(relato).strip(" .!")
+        for campo, padrao, forma in _FATOS_PESSOA:
+            m = padrao.search(n)
+            if not m:
+                continue
+            valor = m.group(1).strip()
+            if campo == "origem" and valor.split()[0] in _ORIGEM_NAO:
+                continue
+            valor = _como_escrito(relato, valor)
+            if campo in ("origem", "time"):
+                valor = _titulo(valor)
+            achados[campo] = forma.format(valor)
+    return achados
+
+
 _ORIGEM_NAO = {"boa", "menor", "maior", "humanas", "exatas", "leao", "familia", "paz", "casa", "novo", "nova",
                "fora", "dentro", "acordo", "bem", "mal", "ferro", "verdade", "luta", "sorte", "carne", "lua"}
 _PERGUNTA_PESSOA = (
@@ -194,6 +216,17 @@ _PERGUNTA_PESSOA = (
 )
 
 
+def _como_escrito(texto, valor):
+    """O trecho de `texto` que, normalizado, é `valor` (guarda acentos: "Vitória", não "Vitoria")."""
+    palavras = re.findall(r"[\wÀ-ÿ'-]+", texto)
+    k = len(valor.split())
+    for i in range(len(palavras) - k + 1):
+        trecho = " ".join(palavras[i:i + k])
+        if normalizar(trecho) == valor:
+            return trecho.lower()
+    return valor
+
+
 def _titulo(valor):
     return " ".join(w if w in ("de", "da", "do", "dos", "das") else w.capitalize() for w in valor.split())
 
@@ -206,7 +239,7 @@ def _fatos_pessoa(conversa, texto, n):
             valor = conversa.dialogo.dados.get(campo)
             if valor:
                 return "conversa:memoria", frase.format(valor), None, ""
-            return ("conversa:memoria", "Você ainda não me contou " + rotulo + " nesta conversa.", None, "")
+            return ("conversa:memoria", "Você ainda não me contou " + rotulo + ".", None, "")
     if "?" in texto:
         return None
     correcao = re.match(r"(?:(?:na verdade|corrigindo|nao|pera|perai|ops|errei|desculpa|foi mal|quer dizer)[,:!. ]*)+", n)
@@ -222,6 +255,7 @@ def _fatos_pessoa(conversa, texto, n):
         valor = m.group(1).strip()
         if campo == "origem" and valor.split()[0] in _ORIGEM_NAO:
             continue
+        valor = _como_escrito(texto, valor)
         if campo in ("origem", "time"):
             valor = _titulo(valor)
         antes = conversa.dialogo.dados.get(campo)

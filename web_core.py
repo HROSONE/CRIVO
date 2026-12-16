@@ -38,7 +38,7 @@ def _validar_memoria(memoria):
     """Memória entre conversas, guardada SÓ no navegador de quem optou por
     ela e reenviada a cada pedido. O servidor valida, usa e devolve a versão
     atualizada; não guarda nada."""
-    if not isinstance(memoria, dict) or set(memoria) - {"nome", "nomes", "relatos", "temas", "objetivos", "preferencias", "restricoes"}:
+    if not isinstance(memoria, dict) or set(memoria) - {"nome", "nomes", "relatos", "temas", "objetivos", "preferencias", "restricoes", "fatos"}:
         raise PedidoInvalido("Memória inválida.")
     limpa = {}
     if "nome" in memoria:
@@ -61,6 +61,13 @@ def _validar_memoria(memoria):
             and isinstance(t[2], str) and len(t[2]) <= 60 for t in temas)):
         raise PedidoInvalido("Memória inválida.")
     limpa["temas"] = [list(t) for t in temas]
+    from conversa_cotidiana import CAMPOS_FATOS
+    fatos = memoria.get("fatos", {})
+    if (not isinstance(fatos, dict) or set(fatos) - set(CAMPOS_FATOS)
+            or not all(_texto_curto(v, 60) for v in fatos.values())):
+        raise PedidoInvalido("Memória inválida.")
+    if fatos:
+        limpa["fatos"] = {k: v.strip() for k, v in fatos.items()}
     # Objetivos, preferências e restrições declarados pelo usuário.
     for campo in ("objetivos", "preferencias", "restricoes"):
         if campo not in memoria:

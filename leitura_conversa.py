@@ -601,7 +601,8 @@ def ler(falas, fala):
 # --- a pessoa: "me conhece?", "eu já falei meu nome" ----------------------------------------------
 
 _ME_CONHECE = re.compile(r"^(?:e |mas )?(?:voce |vc )?(?:ja )?(?:me conhece|sabe quem (?:eu )?sou|lembra de mim|"
-                         r"se lembra de mim|lembra quem (?:eu )?sou)\s*\??$")
+                         r"se lembra de mim|lembra quem (?:eu )?sou|"
+                         r"o que (?:voce |vc )?(?:sabe|lembra|guardou) (?:de|sobre|a respeito de) mim)\s*\??$")
 _FALEI_NOME = re.compile(r"\b(?:ja )?(?:te |lhe )?(?:falei|disse|contei|falei pra voce|disse pra voce) (?:o )?meu nome\b|"
                          r"\bmeu nome (?:eu )?(?:ja )?(?:te )?(?:falei|disse)\b")
 _DIZ_O_NOME = re.compile(r"\b(?:meu nome (?:é|e)|me chamo|pode me chamar de)\s+[A-ZÀ-Ý]")
@@ -613,6 +614,21 @@ def _nome_da_pessoa(bot):
     except AttributeError:
         return None
     return nome.strip() if isinstance(nome, str) and 0 < len(nome.strip()) <= 40 else None
+
+
+_FRASE_FATO = (("trabalho", "trabalha como %s"), ("idade", "tem %s"), ("origem", "é de %s"), ("time", "torce pelo %s"))
+
+
+def _fatos_da_pessoa(bot):
+    try:
+        dados = bot.conversacao.dialogo.dados
+    except AttributeError:
+        return []
+    return [frase % dados[c] for c, frase in _FRASE_FATO if isinstance(dados.get(c), str) and dados[c].strip()]
+
+
+def _juntar(itens):
+    return itens[0] if len(itens) == 1 else ", ".join(itens[:-1]) + " e " + itens[-1]
 
 
 def sobre_a_pessoa(bot, fala):
@@ -633,6 +649,11 @@ def sobre_a_pessoa(bot, fala):
     p = _plano(fala).strip().rstrip("!.")
     nome = _nome_da_pessoa(bot)
     if _ME_CONHECE.match(p):
+        fatos = _fatos_da_pessoa(bot)
+        if nome and fatos:
+            return "me_conhece", "Sei que você se chama %s, %s." % (nome, _juntar(fatos)), nome
+        if fatos:
+            return "me_conhece", "Sei que você %s. Como você se chama?" % _juntar(fatos), "Como você se chama"
         if nome:
             return "me_conhece", "Sei que você se chama %s. Me conta mais de você?" % nome, nome
         return "me_conhece", "Ainda não te conheço. Como você se chama?", "Como você se chama"
