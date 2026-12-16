@@ -50,7 +50,9 @@ class FatosDaPessoa(unittest.TestCase):
                                          ("eu torço pro Bahia", "qual é o meu time?", "Bahia")):
             with self.subTest(fala=fala):
                 ident, resposta = conversar(fala, pergunta)[1]
-                self.assertEqual(ident, "conversa:memoria")
+                # Na mesma conversa, quem responde pode ser a memória ou a leitura da conversa
+                # (leitura:profissao, leitura:time); o que importa é o fato voltar.
+                self.assertIn(ident, ("conversa:memoria", "leitura:profissao", "leitura:time"))
                 self.assertIn(esperado, resposta)
 
     def test_sem_o_fato_diz_que_nao_foi_contado(self):

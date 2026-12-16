@@ -664,17 +664,11 @@ def sobre_a_pessoa(bot, fala):
     return None
 
 
-_FATO_GUARDADO = {"profissao": "trabalho", "time": "time"}
-
-
 def responder(bot, fala):
     """(ident, resposta) para o ambiente (ambiente.retomar), com o trecho exigido no fio; ou None."""
     r = sobre_a_pessoa(bot, fala) or ler(anteriores(bot), fala)
     if r is None:
         return None
-    dados = getattr(getattr(getattr(bot, "conversacao", None), "dialogo", None), "dados", {}) or {}
-    if r[0] in _FATO_GUARDADO and dados.get(_FATO_GUARDADO[r[0]]):
-        return None  # a memória da pessoa responde (e vale entre conversas)
     tipo, resposta, exigido = r
     fio = getattr(bot, "fio", None)
     if fio is not None:
